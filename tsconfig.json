@@ -44,7 +44,10 @@
     
     /* 실험적 기능 */
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true
+    "emitDecoratorMetadata": true,
+
+    /* 타입 정의 (TS 6: 자동 포함 제거됨) */
+    "types": ["node", "jest"]
   },
   "include": [
     "src/**/*"
