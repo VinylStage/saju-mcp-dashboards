@@ -8,6 +8,8 @@ import { getHeavenlyStemByIndex } from '../data/heavenly_stems.js';
 import { getEarthlyBranchByIndex } from '../data/earthly_branches.js';
 import { analyzeElementInteraction } from '../data/wuxing.js';
 import { getManAgeForFortuneYear } from '../utils/date.js';
+import { getMonthPillarAt } from './term_boundary.js';
+import { EARTHLY_CONFLICTS } from './constants.js';
 
 /**
  * 세운(歲運) 한 해 정보
@@ -121,7 +123,7 @@ export function analyzeSeUn(
   );
 
   // 월별 하이라이트
-  const monthlyHighlights = calculateMonthlyHighlights(sajuData);
+  const monthlyHighlights = calculateMonthlyHighlights(sajuData, targetYear);
 
   return {
     year: targetYear,
@@ -217,36 +219,26 @@ function analyzeFortune(
  * 월별 하이라이트 계산
  */
 function calculateMonthlyHighlights(
-  sajuData: SajuData
+  sajuData: SajuData,
+  year: number
 ): SeUnYear['monthlyHighlights'] {
-  const yongSinElement = sajuData.yongSin?.primaryYongSin || sajuData.day.stemElement;
-
-  // 간단한 월별 분석 (실제로는 월간지지를 모두 계산해야 함)
+  const yongSin = sajuData.yongSin?.primaryYongSin || sajuData.day.stemElement;
+  const huiSin = sajuData.yongSin?.secondaryYongSin;
+  const favorable = (e: WuXing) => e === yongSin || e === huiSin;
   const bestMonths: number[] = [];
   const cautionMonths: number[] = [];
 
-  // 용신 오행이 왕성한 계절의 달들을 좋은 달로 설정
-  const seasonMap: Record<WuXing, number[]> = {
-    목: [2, 3, 4], // 봄
-    화: [5, 6, 7], // 여름
-    토: [1, 4, 7, 10], // 환절기
-    금: [8, 9, 10], // 가을
-    수: [11, 12, 1], // 겨울
-  };
+  // 양력 M월 15일 정오(KST)의 월주: 절입(4~8일) 이후라 그달의 월건
+  for (let m = 1; m <= 12; m++) {
+    const pillar = getMonthPillarAt(new Date(Date.UTC(year, m - 1, 15, 3)));
+    if (EARTHLY_CONFLICTS[pillar.branch] === sajuData.day.branch) {
+      cautionMonths.push(m);
+    } else if (favorable(pillar.branchElement) || favorable(pillar.stemElement)) {
+      bestMonths.push(m);
+    }
+  }
 
-  bestMonths.push(...(seasonMap[yongSinElement] || []));
-
-  // 일간과 충(沖)하는 달을 주의할 달로 설정
-  const branchIndex = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'].indexOf(
-    sajuData.day.branch
-  );
-  const chungMonth = ((branchIndex + 6) % 12) + 1;
-  cautionMonths.push(chungMonth);
-
-  return {
-    bestMonths: [...new Set(bestMonths)].sort((a, b) => a - b),
-    cautionMonths: [...new Set(cautionMonths)].sort((a, b) => a - b),
-  };
+  return { bestMonths, cautionMonths };
 }
 
 /**

@@ -639,7 +639,7 @@ const DAILY_WEIGHTS = {
   base: 60,
   stem: { yongSin: 10, huiSin: 6, giSin: -8 },
   branch: { yongSin: 6, huiSin: 4, giSin: -5 },
-  relation: { 육합: 4, 충: -8, 형: -5, 복음: -3 },
+  relation: { 육합: 4, 충: -8, 형: -5, 복음: -3, 삼합: 6, 방합: 4, 삼형: -4, 원진: -3 },
 } as const;
 
 /** 일운 등급 임계값 — 근거: docs/references/scoring.md */
@@ -687,7 +687,7 @@ export function getDailyFortune(sajuData: SajuData, date: string): DailyFortune 
   for (const r of relation.relations) {
     const w = DAILY_WEIGHTS.relation[r.type];
     relations += w;
-    items.push(`${r.pillar} ${r.natalBranch}-${ilJin.branch} ${r.type} ${w}`);
+    items.push(`${(r.pillars ?? [r.pillar]).join('+')} ${r.natalBranch}-${ilJin.branch} ${r.type} ${w}`);
   }
 
   const overall = DAILY_WEIGHTS.base + stemElement + branchElement + relations;
@@ -698,8 +698,8 @@ export function getDailyFortune(sajuData: SajuData, date: string): DailyFortune 
   const isResource = tenGod === '편인' || tenGod === '정인';
   const isOutput = tenGod === '식신' || tenGod === '상관';
   const isPeer = tenGod === '비견' || tenGod === '겁재';
-  const clashOrPunish = relation.relations.filter((r) => r.type === '충' || r.type === '형').length;
-  const harmonies = relation.relations.filter((r) => r.type === '육합').length;
+  const clashOrPunish = relation.relations.filter((r) => r.type === '충' || r.type === '형' || r.type === '삼형').length;
+  const harmonies = relation.relations.filter((r) => r.type === '육합' || r.type === '삼합').length;
   const spouseClash = relation.relations.some((r) => r.pillar === 'day' && r.type === '충');
   const spouseStar = sajuData.gender === 'male' ? isWealth : isOfficer;
 
