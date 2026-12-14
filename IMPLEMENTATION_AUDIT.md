@@ -5,6 +5,17 @@
 
 
 
+## 2026-12-14 — 캐시 자동 정리 로그를 stderr로 (#47)
+
+### 변경
+- `performance_cache.ts`·`api_cache.ts`의 1시간 주기 정리 로그 `console.log` → `console.error`.
+
+### 이유
+- stdio MCP에서 stdout은 JSON-RPC 채널. 정리 로그가 섞여 Claude Desktop 로그에 `"[Cache Clea..." is not valid JSON` 오류가 남았다(맥북 로그 2026-04-13~07-12 12건).
+
+### 바꾸지 않은 것
+- `logCacheStats`(스크립트 `performance_test.ts` 전용), installer·benchmark의 `console.log`는 stdio 서버 경로가 아니라 그대로 둠.
+
 ## 2026-12-14 — Phase 2 B6·B7: 해외 도시명 입력, 신살 기준 옵션 (#45)
 
 ### 변경

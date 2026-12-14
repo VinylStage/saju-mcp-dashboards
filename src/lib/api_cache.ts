@@ -233,7 +233,7 @@ export function startCacheCleanup(): void {
       const lunarRemoved = lunarToSolarCache.cleanup();
 
       if (solarRemoved > 0 || lunarRemoved > 0) {
-        console.log(
+        console.error(
           `[Cache Cleanup] Removed ${solarRemoved + lunarRemoved} expired entries`
         );
       }
