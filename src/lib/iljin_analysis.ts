@@ -12,6 +12,7 @@ import type {
 } from '../types/index.js';
 import {
   SIX_HARMONY,
+  TRIPLE_HARMONY,
   EARTHLY_CONFLICTS,
   TWELVE_GODS,
   TWELVE_GODS_INFO,
@@ -50,13 +51,14 @@ export interface IljinAnalysis {
 
   // 일진과 사주의 관계
   relationWithSaju: {
-    harmony: boolean; // 조화 여부 (원국 4지지 중 하나라도 육합)
-    conflict: boolean; // 충돌 여부 (원국 4지지 중 하나라도 충·형)
+    harmony: boolean; // 조화 여부 (육합·삼합·방합 중 하나라도)
+    conflict: boolean; // 충돌 여부 (충·형·삼형·원진 중 하나라도)
     description: string;
     relations: {
       pillar: 'year' | 'month' | 'day' | 'hour';
       natalBranch: EarthlyBranch;
-      type: '육합' | '충' | '형' | '복음';
+      type: BranchRelationType;
+      pillars?: ('year' | 'month' | 'day' | 'hour')[]; // 삼합·방합·삼형: 일진과 함께 국을 이룬 원국 기둥
     }[];
   };
 
@@ -274,6 +276,28 @@ function calculateConstellation(date: Date): IljinAnalysis['constellation'] {
   return constellations[index] || { name: '각', element: '목', fortune: '길' };
 }
 
+export type BranchRelationType = '육합' | '충' | '형' | '복음' | '삼합' | '방합' | '삼형' | '원진';
+
+/** 방합 (方合) */
+const DIRECTIONAL_HARMONY: Record<string, EarthlyBranch[]> = {
+  '목': ['인', '묘', '진'],
+  '화': ['사', '오', '미'],
+  '금': ['신', '유', '술'],
+  '수': ['해', '자', '축'],
+};
+
+/** 삼형 (三刑) */
+const TRIPLE_PUNISHMENT: EarthlyBranch[][] = [
+  ['인', '사', '신'],
+  ['축', '술', '미'],
+];
+
+/** 원진 (怨嗔) */
+const WONJIN: Record<EarthlyBranch, EarthlyBranch> = {
+  '자': '미', '미': '자', '축': '오', '오': '축', '인': '유', '유': '인',
+  '묘': '신', '신': '묘', '진': '해', '해': '진', '사': '술', '술': '사',
+};
+
 /**
  * 사주와의 관계 분석
  */
@@ -293,7 +317,7 @@ export function analyzeRelationWithSaju(
   const parts: string[] = [];
 
   for (const p of pillars) {
-    const push = (type: '육합' | '충' | '형' | '복음', text: string) => {
+    const push = (type: '육합' | '충' | '형' | '복음' | '원진', text: string) => {
       relations.push({ pillar: p.key, natalBranch: p.branch, type });
       parts.push(`${p.label} ${p.branch}와 ${text}`);
     };
@@ -309,10 +333,29 @@ export function analyzeRelationWithSaju(
     if (isPunishment(dayBranch, p.branch)) {
       push('형', `${dayBranch}${p.branch}형`);
     }
+    if (WONJIN[dayBranch] === p.branch) {
+      push('원진', `${dayBranch}${p.branch}원진`);
+    }
   }
 
-  const harmony = relations.some((r) => r.type === '육합');
-  const conflict = relations.some((r) => r.type === '충' || r.type === '형');
+  const groupChecks: { type: '삼합' | '방합' | '삼형'; name: string; members: EarthlyBranch[] }[] = [
+    ...Object.entries(TRIPLE_HARMONY).map(([name, members]) => ({ type: '삼합' as const, name, members })),
+    ...Object.entries(DIRECTIONAL_HARMONY).map(([name, members]) => ({ type: '방합' as const, name: `${name} 방합`, members })),
+    ...TRIPLE_PUNISHMENT.map((members) => ({ type: '삼형' as const, name: members.join(''), members })),
+  ];
+  for (const g of groupChecks) {
+    if (!g.members.includes(dayBranch)) continue;
+    const others = g.members.filter((b) => b !== dayBranch);
+    const matched = others.map((b) => pillars.find((p) => p.branch === b));
+    if (matched.every((m) => m !== undefined)) {
+      const ps = matched as typeof pillars;
+      relations.push({ pillar: ps[0]!.key, natalBranch: ps[0]!.branch, type: g.type, pillars: ps.map((p) => p.key) });
+      parts.push(`${ps.map((p) => `${p.label} ${p.branch}`).join('·')}와 ${g.name} ${g.type}`);
+    }
+  }
+
+  const harmony = relations.some((r) => r.type === '육합' || r.type === '삼합' || r.type === '방합');
+  const conflict = relations.some((r) => r.type === '충' || r.type === '형' || r.type === '삼형' || r.type === '원진');
   const description =
     parts.length > 0 ? parts.join(', ') : '사주와 특별한 관계 없이 평범한 날';
 
