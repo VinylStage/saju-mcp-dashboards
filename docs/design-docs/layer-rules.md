@@ -14,14 +14,17 @@
 | L3.2 | `src/lib/interpreters/` | 해석 유파 서브시스템 |
 | L4 | `src/data/` | 정적 데이터 테이블 |
 | L5 | `src/types/`, `src/utils/` | 공통 타입 + 유틸리티 |
+| - | `src/installer/` | 설치 보조 CLI. 레이어 밖, Node 내장 모듈만 사용, 다른 레이어 import 금지 |
+| - | `frontend/` | 웹 대시보드. L3 `lib/`를 직접 import (별도 빌드) |
 
 ## 의존성 방향 규칙
 
 ### 허용되는 import 방향
 
 ```
-L1 (core) → L2 (tools) 금지
-L1 (core) → L4 (data)  허용 (tool-definitions의 스키마 참조)
+L1 (core) → L2 (tools) 허용 (tool-handler.ts의 라우팅만)
+L1 (core) → L3 (lib)   허용 (tool-handler.ts의 저장 프로필 주입, profile.ts만)
+L1 (core) → L4 (data)  허용
 L1 (core) → L5 (types) 허용
 
 L2 (tools) → L3 (lib)  허용
@@ -69,12 +72,13 @@ L2 (tools) → L4 (data)   허용 (L3 건너뛰기)
 
 | 도메인 | 모듈 | 설명 |
 |--------|------|------|
-| 사주 계산 | saju.ts, ten_gods.ts, sin_sal.ts, day_master_strength.ts | 핵심 계산 |
+| 사주 계산 | saju.ts, ten_gods.ts, sin_sal.ts, day_master_strength.ts, il_ju.ts, birth_options.ts | 핵심 계산 |
 | 격국/용신 | gyeok_guk.ts, yong_sin.ts, yongsin/* | 분석 결정 |
 | 운세 | fortune.ts, dae_un.ts, se_un.ts, wol_un.ts, si_un.ts | 시간별 운세 |
 | 해석 | interpreters/*, school_comparator.ts, school_interpreter.ts | 유파별 해석 |
 | 부가 | career_matcher.ts, compatibility.ts, pungsu_advice.ts 등 | 부가 분석 |
-| 달력 | calendar.ts, leap_month_analysis.ts | 달력 변환 |
+| 달력 | calendar.ts, leap_month_analysis.ts, term_boundary.ts | 달력 변환, 절기 경계 판정 |
+| 설정 | interpretation_settings.ts, profile.ts | 해석 설정, 출생 프로필 (메모리) |
 
 ### 도메인 간 의존 허용 방향
 
@@ -97,5 +101,6 @@ L2 (tools) → L4 (data)   허용 (L3 건너뛰기)
 - [ ] import 방향이 상위 → 하위인가?
 - [ ] 순환 참조가 발생하지 않는가?
 - [ ] 역방향 의존(하위 → 상위)이 없는가?
+- [ ] 절기 경계(연주·월주·절입일) 판정을 `term_boundary.ts` 밖에서 새로 구현하지 않았는가?
 - [ ] 새 도구 추가 시 `core/tool-definitions.ts` + `core/tool-handler.ts` + `tools/index.ts` 3곳 동시 업데이트했는가?
 - [ ] 정적 데이터 변경 시 기존 테스트 통과하는가?

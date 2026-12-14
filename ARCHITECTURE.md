@@ -1,6 +1,7 @@
 # Architecture Overview
 
-> fortuneteller - 한국 전통 사주팔자 MCP(Model Context Protocol) 서버
+> fortuneteller - 한국 전통 사주팔자 MCP(Model Context Protocol) 서버 + 웹 대시보드
+> 최종 갱신: 2026-12-14
 
 ## System Context
 
@@ -12,8 +13,10 @@
 [fortuneteller MCP Server]
         |
         +-- src/index.ts         (stdio transport - 로컬)
-        +-- src/server-http.ts   (SSE transport - Railway 배포)
+        +-- src/server-http.ts   (SSE transport + /api/data + 대시보드 정적 파일, Railway 배포)
         +-- src/smithery.ts      (Smithery 통합)
+
+[브라우저] -> frontend/ (Vite SPA) -> src/lib 직접 import, 저장은 /api/data
 ```
 
 설치 보조(서버 런타임과 무관): `scripts/install.ps1`, `scripts/install.sh` → 의존성 설치·빌드 후 `src/installer/cli.ts`가 Claude Desktop 설정에 stdio 서버를 등록. 설정 경로 탐색과 병합 로직은 `src/installer/claude_config.ts`(Node 내장 모듈만 사용).
@@ -26,7 +29,7 @@
 [L1] src/core/           MCP 프레임워크
     |   server.ts            서버 인스턴스 + 핸들러 등록
     |   tool-definitions.ts  7개 도구 Zod 스키마
-    |   tool-handler.ts      도구 이름 -> 핸들러 라우팅
+    |   tool-handler.ts      도구 이름 -> 핸들러 라우팅 + 저장 프로필 주입
     |
 [L1.5] src/schemas/      Zod 입력 검증 스키마
     |
@@ -40,12 +43,12 @@
     |
 [L4] src/data/            정적 데이터 테이블
     |   천간, 지지, 오행, 절기(1900-2200), 음력(1900-2200)
-    |   경도(162개 시군구), 직업 DB(500+)
+    |   경도(162개 시군구), 현대 직업 DB(20개)
     |
 [L5] src/types/ + utils/  타입 정의 + 유틸리티
 ```
 
-**의존성 규칙**: 상위 -> 하위 방향만 허용. 역방향/순환 참조 절대 금지.
+**의존성 규칙**: 상위 -> 하위 방향만 허용. 역방향/순환 참조 절대 금지. (core -> tools 라우팅, core -> lib/profile 주입 허용)
 
 > 상세: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/design-docs/layer-rules.md](docs/design-docs/layer-rules.md)
 
@@ -84,9 +87,9 @@ solar_terms_*.ts (생성물, UTC instant + KST 표기, 초 단위)
 | `check_compatibility` | 궁합 분석 | compatibility.ts |
 | `convert_calendar` | 양력/음력 변환 | calendar.ts |
 | `get_daily_fortune` | 일일 운세 | fortune.ts |
-| `get_dae_un` | 대운(10년) 조회 | dae_un.ts |
+| `get_dae_un` | 대운(10년) 조회 + 정밀 입운 계산 | dae_un.ts, term_boundary.ts |
 | `get_fortune_by_period` | 시간대별 운세 | se_un.ts, wol_un.ts, si_un.ts |
-| `manage_settings` | 해석 설정 관리 | interpretation_settings.ts |
+| `manage_settings` | 해석 설정 + 기본 출생 프로필 | interpretation_settings.ts, profile.ts |
 
 ## External Dependencies
 
@@ -102,7 +105,9 @@ solar_terms_*.ts (생성물, UTC instant + KST 표기, 초 단위)
 
 ## Deployment
 
-- **로컬**: stdio transport (`npm start`)
-- **Railway**: HTTP/SSE transport (`npm run start:http`)
+- **로컬(Claude Desktop)**: stdio transport. `scripts/install.ps1` / `scripts/install.sh`로 설치·빌드·설정 등록 ([docs/references/mcp-test-setup.md](docs/references/mcp-test-setup.md))
+- **로컬 대시보드**: `yarn start:all` (백엔드·프론트엔드 빌드 후 HTTP 서버)
+- **Railway**: HTTP/SSE transport (Nixpacks, `node dist/server-http.js`)
 - **Smithery**: `smithery.ts` 통합
-- **빌드**: TypeScript -> ES2022 (`dist/`)
+- **빌드**: TypeScript -> ES2022 (`dist/`), Yarn 4(저장소 내장) + `nodeLinker: node-modules`, Node.js 24+
+- Docker 구성은 2026-12-14 제거

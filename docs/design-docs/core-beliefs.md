@@ -33,7 +33,7 @@ TypeScript strict 모드를 활용하며, 리터럴 유니온 타입(천간 10�
 
 ## 6. 데이터 무결성 보호 (Data Integrity)
 
-절기/음력 데이터 테이블(`solar_terms_*.ts`, `lunar_table_*.ts`)은 수동 편집을 금지한다. 이 테이블은 천문 관측 데이터 기반이며, 수동 편집은 계산 정확도 전체에 영향을 미친다.
+절기/음력 데이터 테이블(`solar_terms_*.ts`, `lunar_table_*.ts`)은 수동 편집을 금지한다. 이 테이블은 천문 계산 데이터 기반이며, 수동 편집은 계산 정확도 전체에 영향을 미친다. 절기 테이블을 바꿀 때는 `scripts/generate_solar_terms_astro.ts`로 다시 생성한다.
 
 ## 7. 에러 격리 (Error Isolation)
 

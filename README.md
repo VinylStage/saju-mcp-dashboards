@@ -21,7 +21,7 @@
 - 만세력 기반 사주 연산 (완전 로컬, API 외부 의존성 없음)
 - 연운/월운/대운 분석
 - 오행·용신·격국 시각화
-- MCP(Model Context Protocol) SSE 서버 — Claude Desktop 연동 지원
+- MCP(Model Context Protocol) 서버 — stdio(Claude Desktop, 원클릭 설치 스크립트) + SSE(HTTP 서버)
 
 ---
 
@@ -77,7 +77,9 @@ fortuneteller/
 ├── src/                  # MCP 서버 + 사주 연산 코어
 │   ├── lib/              # saju.ts, wol_un.ts, se_un.ts, yong_sin.ts 등
 │   ├── server-http.ts    # 초경량 HTTP 서버 (MCP SSE + REST API + 정적 파일 서빙)
+│   ├── installer/        # Claude Desktop 설정 등록 CLI
 │   └── index.ts          # MCP stdio 엔트리포인트
+├── scripts/              # install.ps1 / install.sh, 절기 테이블 생성 등
 ├── frontend/             # Vite SPA (TypeScript)
 │   ├── src/
 │   │   ├── main.ts       # 메인 앱 로직 (대시보드, 히스토리, 차트)
@@ -89,7 +91,9 @@ fortuneteller/
 
 - **Frontend**: 사주 연산 코어(`src/lib/`)를 브라우저에서 직접 임포트 → Zero-Latency 연산
 - **Backend**: Node.js 내장 `http` 모듈만 사용한 초경량 서버 (Express 없음)
-- **Data API**: `GET/POST/PUT/DELETE /api/data` — 로컬 파일 기반 영구 저장
+- **Data API**: `GET/POST/PUT/DELETE /api/data` — 로컬 파일 기반 영구 저장 (인증 없음, 로컬 전용으로 사용. [docs/SECURITY.md](docs/SECURITY.md) 참고)
+
+상세 문서: [ARCHITECTURE.md](ARCHITECTURE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [AGENTS.md](AGENTS.md)
 
 ---
 
