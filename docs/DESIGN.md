@@ -18,7 +18,7 @@
 
 ### 3. 정적 데이터 내장
 
-300년분의 절기/음력 데이터를 TypeScript 파일로 내장한다. 외부 API에 의존하지 않는다.
+300년분의 절기/음력 데이터를 TypeScript 파일로 내장한다. 외부 API에 의존하지 않는다. 절기 테이블은 `scripts/generate_solar_terms_astro.ts`(astronomy-engine, devDependency)로 초 단위 재생성하며 수동 편집하지 않는다.
 
 **결정 근거**:
 - 사주 계산은 오프라인에서도 동일한 결과를 보장해야 한다
