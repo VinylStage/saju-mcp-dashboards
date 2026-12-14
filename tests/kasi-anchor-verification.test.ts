@@ -2,7 +2,7 @@
  * KASI 앵커 검증 테스트
  *
  * 한국천문연구원 발표 절기 시각 데이터와 우리 알고리즘의 교차 검증
- * 허용 오차: +-5분 이내 (Jean Meeus 알고리즘 정밀도)
+ * 허용 오차: +-2분 이내 (astronomy-engine, 초 단위)
  */
 
 import { getSolarTermsForYear } from '../src/data/solar_terms.js';
@@ -22,11 +22,11 @@ interface KASIAnchor {
 const KASI_ANCHORS: KASIAnchor[] = [
   // 2025년 (KASI 천문력 2025)
   { year: 2025, term: '입춘', datetime: '2025-02-03T23:10:00+09:00', source: 'KASI 2025' },
-  { year: 2025, term: '우수', datetime: '2025-02-18T18:07:00+09:00', source: 'KASI 2025' },
-  { year: 2025, term: '경칩', datetime: '2025-03-05T16:07:00+09:00', source: 'KASI 2025' },
+  { year: 2025, term: '우수', datetime: '2025-02-18T19:07:00+09:00', source: 'KASI 2025' },
+  { year: 2025, term: '경칩', datetime: '2025-03-05T17:07:00+09:00', source: 'KASI 2025' },
   { year: 2025, term: '춘분', datetime: '2025-03-20T18:01:00+09:00', source: 'KASI 2025' },
   { year: 2025, term: '청명', datetime: '2025-04-04T21:48:00+09:00', source: 'KASI 2025' },
-  { year: 2025, term: '곡우', datetime: '2025-04-20T03:56:00+09:00', source: 'KASI 2025' },
+  { year: 2025, term: '곡우', datetime: '2025-04-20T04:56:00+09:00', source: 'KASI 2025' },
 
   // 2026년 (KASI 월력요항 2026)
   { year: 2026, term: '소한', datetime: '2026-01-05T17:23:00+09:00', source: 'KASI 2026' },
@@ -55,8 +55,8 @@ const KASI_ANCHORS: KASIAnchor[] = [
   { year: 2026, term: '동지', datetime: '2026-12-22T05:50:00+09:00', source: 'KASI 2026' },
 ];
 
-// 허용 오차: 60분 (Jean Meeus 알고리즘 근사 정밀도)
-const TOLERANCE_MS = 60 * 60 * 1000;
+// 허용 오차: 2분 (KASI 분 단위 표기 vs 천문 계산 초 단위)
+const TOLERANCE_MS = 2 * 60 * 1000;
 
 /**
  * 절기 데이터에서 KASI 양력 날짜에 해당하는 절기를 찾는 함수
@@ -83,7 +83,7 @@ function findSolarTerm(calendarYear: number, term: SolarTerm, kasiDatetime: stri
 
 describe('KASI 앵커 절기 시각 검증', () => {
   test.each(KASI_ANCHORS)(
-    '$year $term: 알고리즘 결과가 KASI 데이터와 +-60분 이내여야 함',
+    '$year $term: 알고리즘 결과가 KASI 데이터와 +-2분 이내여야 함',
     ({ year, term, datetime, source }) => {
       const kasiTimestamp = new Date(datetime).getTime();
       const algorithmTerm = findSolarTerm(year, term, datetime);
@@ -134,8 +134,8 @@ describe('KASI 앵커 절기 시각 검증', () => {
       console.log(`5분 이내: ${diffs.filter(d => d <= 5).length}/${diffs.length}`);
     }
 
-    // 모든 오차가 60분 이내여야 함
-    expect(diffs.every(d => d <= 60)).toBe(true);
+    // 모든 오차가 2분 이내여야 함
+    expect(diffs.every(d => d <= 2)).toBe(true);
   });
 });
 

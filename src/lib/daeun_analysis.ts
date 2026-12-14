@@ -9,7 +9,7 @@ import { getHeavenlyStemByIndex } from '../data/heavenly_stems.js';
 import { getEarthlyBranchByIndex } from '../data/earthly_branches.js';
 import { HEAVENLY_STEMS, EARTHLY_BRANCHES } from './constants.js';
 import { getNextJieSolarTermByInstant, getPreviousJieSolarTermByInstant } from '../data/solar_terms.js';
-import { getManAgeForFortuneYear, getAdjustedBirthInstantForSaju } from '../utils/date.js';
+import { getManAgeForFortuneYear, getBirthInstantsForSaju } from '../utils/date.js';
 
 /**
  * 대운 주기 (10년)
@@ -189,7 +189,7 @@ export function calculateDaeunList(
   const isYangMale = (gender === 'male') === isYangYear;
   const direction: '順行' | '逆行' = isYangMale ? '順行' : '逆行';
 
-  const birthDate = getAdjustedBirthInstantForSaju(saju.solarBirthDate, saju.birthTime, saju.birthCity);
+  const birthDate = getBirthInstantsForSaju(saju.solarBirthDate, saju.birthTime, saju.birthCity, saju.birthOptions).termInstant;
 
   // 절기 데이터 기반 정밀 대운 시작 나이 계산
   const startAge = calculateDaeunStartAge(birthDate, isYangMale);

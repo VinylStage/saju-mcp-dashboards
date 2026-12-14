@@ -192,6 +192,12 @@ const toolSchemaFactories: Record<string, () => Tool> = {
           description: '운이 들어오는 양력 연도(선택). 해당 연도 12/31 기준 만 나이로 대운 구간 매칭',
         },
         limit: { type: 'number', default: 10, description: '표시할 대운 개수 상한' },
+        daewoonPrecision: {
+          type: 'string',
+          enum: ['minute', 'hour', 'day'],
+          default: 'minute',
+          description: '대운수 환산 정밀도: minute(기본, 분 단위까지 환산 후 일 단위 내림) | hour | day',
+        },
       },
       required: [],
     },

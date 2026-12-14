@@ -4,7 +4,14 @@
  */
 
 import { calculateSaju } from '../lib/saju.js';
-import { calculateDaeUn, getDaeUnAtAge, formatDaeUnList, formatDaeUn } from '../lib/dae_un.js';
+import {
+  calculateDaeUn,
+  calculateDaeUnPrecise,
+  getDaeUnAtAge,
+  formatDaeUnList,
+  formatDaeUn,
+  type DaewoonPrecision,
+} from '../lib/dae_un.js';
 import type { CalendarType, Gender } from '../types/index.js';
 import { getManAgeForFortuneYear } from '../utils/date.js';
 import { birthOptionsFromArgs, type BirthOptionArgs } from '../lib/birth_options.js';
@@ -21,6 +28,8 @@ export interface GetDaeUnArgs extends BirthOptionArgs {
   /** 운이 들어오는 양력 연도 — 해당 연도 말 기준 만 나이로 대운 구간 조회 */
   targetYear?: number;
   limit?: number;
+  /** 대운수 환산 정밀도: minute(기본) | hour | day */
+  daewoonPrecision?: DaewoonPrecision;
 }
 
 export function handleGetDaeUn(args: GetDaeUnArgs): string {
@@ -35,7 +44,12 @@ export function handleGetDaeUn(args: GetDaeUnArgs): string {
       age,
       targetYear,
       limit = 10,
+      daewoonPrecision = 'minute',
     } = args;
+
+    if (!['minute', 'hour', 'day'].includes(daewoonPrecision)) {
+      throw new Error(`daewoonPrecision은 minute, hour, day 중 하나여야 합니다: ${daewoonPrecision}`);
+    }
 
     // 1. 사주 계산
     const sajuData = calculateSaju(
@@ -82,6 +96,10 @@ export function handleGetDaeUn(args: GetDaeUnArgs): string {
     // 4. 전체 대운 목록
     result += `## 전체 대운 목록\n\n`;
     result += formatDaeUnList(daeUnPeriods, limit);
+
+    // 5. 정밀 계산 (입운일·대운수·대운별 시작일)
+    result += `\n\n## 대운 정밀 계산\n\n`;
+    result += '```json\n' + JSON.stringify(calculateDaeUnPrecise(sajuData, daewoonPrecision, limit), null, 2) + '\n```';
 
     return result;
   } catch (error) {

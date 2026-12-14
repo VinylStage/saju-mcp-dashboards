@@ -36,7 +36,7 @@ describe('출생 정보 생략 시 프로필 사용', () => {
     expect(f.overallLuck).toBe(40);
     const m = JSON.parse(await handleToolCall('get_fortune_by_period', { periodType: 'month', target: '2026-11' }));
     expect(m.ganjiName).toBe('기해월');
-    expect(await handleToolCall('get_dae_un', {})).toContain('2027-11-10');
+    expect(await handleToolCall('get_dae_un', {})).toContain('2027-11-09');
     const y = JSON.parse(await handleToolCall('analyze_saju', { analysisType: 'basic' }));
     expect(y.day.stem + y.day.branch).toBe('정해');
   });

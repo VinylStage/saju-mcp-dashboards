@@ -268,6 +268,8 @@ export interface DailyFortune {
   luckyDirection: string;
   advice: string;
   grade: '◎' | '○' | '△' | '×'; // overallLuck 등급: ≥72 ◎, ≥64 ○, ≥52 △, 그 외 ×
+  /** 해당 날짜에 12절 절입이 있으면 그 시각(KST). 같은 날 안에서 월주가 바뀌는 경우를 표시 */
+  termTransition?: { name: string; instantKst: string };
   scoreBreakdown: {
     ilJin: string; // 일진 간지 (예: "정해")
     tenGod: TenGod; // 일간 대비 일진 천간 십성
