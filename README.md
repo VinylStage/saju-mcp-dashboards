@@ -48,6 +48,26 @@ yarn start:http
 
 브라우저에서 👉 **[http://localhost:3000](http://localhost:3000)** 접속
 
+### Claude Desktop에 MCP 서버 등록 (원클릭 설치)
+
+의존성 설치, 빌드, `claude_desktop_config.json` 등록을 한 번에 수행합니다. Yarn은 저장소에 포함된 파일을 쓰므로 Node.js v24+만 있으면 됩니다.
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+```
+
+```bash
+# macOS / Linux
+sh scripts/install.sh
+```
+
+- 기존 설정 파일은 `claude_desktop_config.json.bak-<시각>`으로 백업한 뒤 `mcpServers.saju`만 추가/갱신합니다. 다른 서버와 기존 `env`는 유지합니다.
+- 설정 파일 위치: macOS `~/Library/Application Support/Claude/`, Linux `~/.config/Claude/`, Windows는 `%LOCALAPPDATA%\Claude-Data\claude_*\` → `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\` → `%APPDATA%\Claude\` 순으로 찾습니다.
+- node 명령: macOS는 GUI 앱이 셸 PATH를 받지 않아 절대 경로, Windows/Linux는 `node`.
+- 옵션: `--config <경로>`, `--name <서버 이름>`(기본 saju), `--node <명령>`, `--dry-run`.
+- **완료 후 Claude Desktop을 완전히 종료했다가 다시 실행해야 적용됩니다.** 코드를 다시 빌드한 뒤에도 마찬가지입니다.
+
 ---
 
 ## 🏗️ 아키텍처

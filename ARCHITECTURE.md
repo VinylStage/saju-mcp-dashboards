@@ -16,6 +16,8 @@
         +-- src/smithery.ts      (Smithery 통합)
 ```
 
+설치 보조(서버 런타임과 무관): `scripts/install.ps1`, `scripts/install.sh` → 의존성 설치·빌드 후 `src/installer/cli.ts`가 Claude Desktop 설정에 stdio 서버를 등록. 설정 경로 탐색과 병합 로직은 `src/installer/claude_config.ts`(Node 내장 모듈만 사용).
+
 ## Layer Architecture
 
 ```
