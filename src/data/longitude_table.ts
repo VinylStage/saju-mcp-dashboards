@@ -232,6 +232,42 @@ export function getTrueSolarTimeOffsetByCity(cityName: string): number {
 /**
  * 출생지 시군구명을 테이블에 맞게 해석 (미입력·미등록 시 서울)
  */
+/**
+ * 해외 주요 도시 경도·IANA 타임존 (Phase 2 B6). birthCity로 지정하면 birthLongitude·birthTimezone 기본값이 된다
+ */
+export const OVERSEAS_CITIES: Record<string, { longitude: number; timezone: string }> = {
+  '뉴욕': { longitude: -74.006, timezone: 'America/New_York' },
+  '로스앤젤레스': { longitude: -118.2437, timezone: 'America/Los_Angeles' },
+  '샌프란시스코': { longitude: -122.4194, timezone: 'America/Los_Angeles' },
+  '시애틀': { longitude: -122.3321, timezone: 'America/Los_Angeles' },
+  '시카고': { longitude: -87.6298, timezone: 'America/Chicago' },
+  '호놀룰루': { longitude: -157.8583, timezone: 'Pacific/Honolulu' },
+  '토론토': { longitude: -79.3832, timezone: 'America/Toronto' },
+  '밴쿠버': { longitude: -123.1207, timezone: 'America/Vancouver' },
+  '상파울루': { longitude: -46.6333, timezone: 'America/Sao_Paulo' },
+  '런던': { longitude: -0.1276, timezone: 'Europe/London' },
+  '파리': { longitude: 2.3522, timezone: 'Europe/Paris' },
+  '베를린': { longitude: 13.405, timezone: 'Europe/Berlin' },
+  '모스크바': { longitude: 37.6173, timezone: 'Europe/Moscow' },
+  '도쿄': { longitude: 139.6917, timezone: 'Asia/Tokyo' },
+  '오사카': { longitude: 135.5023, timezone: 'Asia/Tokyo' },
+  '베이징': { longitude: 116.4074, timezone: 'Asia/Shanghai' },
+  '상하이': { longitude: 121.4737, timezone: 'Asia/Shanghai' },
+  '홍콩': { longitude: 114.1694, timezone: 'Asia/Hong_Kong' },
+  '타이베이': { longitude: 121.5654, timezone: 'Asia/Taipei' },
+  '싱가포르': { longitude: 103.8198, timezone: 'Asia/Singapore' },
+  '방콕': { longitude: 100.5018, timezone: 'Asia/Bangkok' },
+  '호찌민': { longitude: 106.6297, timezone: 'Asia/Ho_Chi_Minh' },
+  '하노이': { longitude: 105.8342, timezone: 'Asia/Bangkok' },
+  '마닐라': { longitude: 120.9842, timezone: 'Asia/Manila' },
+  '자카르타': { longitude: 106.8456, timezone: 'Asia/Jakarta' },
+  '두바이': { longitude: 55.2708, timezone: 'Asia/Dubai' },
+  '시드니': { longitude: 151.2093, timezone: 'Australia/Sydney' },
+  '멜버른': { longitude: 144.9631, timezone: 'Australia/Melbourne' },
+  '오클랜드': { longitude: 174.7633, timezone: 'Pacific/Auckland' },
+  '울란바토르': { longitude: 106.9057, timezone: 'Asia/Ulaanbaatar' },
+};
+
 export function resolveBirthCityForSaju(birthCity?: string): string {
   const name = birthCity?.trim();
   if (!name) {

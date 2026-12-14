@@ -29,7 +29,7 @@ const toolSchemaFactories: Record<string, () => Tool> = {
         gender: { type: 'string', enum: ['male', 'female'] },
         birthLongitude: {
           type: 'number',
-          description: '해외 출생 시 출생지 경도(동경 +, 서경 -). 지정 시 birthCity 경도 대신 사용',
+          description: '해외 출생 시 출생지 경도(동경 +, 서경 -). 지정 시 birthCity 경도 대신 사용. birthCity가 해외 주요 도시(뉴욕·런던·도쿄 등 OVERSEAS_CITIES)면 생략 가능',
         },
         birthTimezone: {
           type: 'string',
@@ -39,6 +39,11 @@ const toolSchemaFactories: Record<string, () => Tool> = {
           type: 'string',
           enum: ['same-day', 'next-day'],
           description: '23시대 자시의 일주: same-day(당일, 기본) | next-day(다음 날)',
+        },
+        sinSalBasis: {
+          type: 'string',
+          enum: ['year', 'day', 'both'],
+          description: '신살(도화·역마·화개) 기준 지지: year(연지) | day(일지) | both(둘 중 하나, 기본)',
         },
         analysisType: {
           type: 'string',
@@ -140,7 +145,7 @@ const toolSchemaFactories: Record<string, () => Tool> = {
         gender: { type: 'string', enum: ['male', 'female'] },
         birthLongitude: {
           type: 'number',
-          description: '해외 출생 시 출생지 경도(동경 +, 서경 -). 지정 시 birthCity 경도 대신 사용',
+          description: '해외 출생 시 출생지 경도(동경 +, 서경 -). 지정 시 birthCity 경도 대신 사용. birthCity가 해외 주요 도시(뉴욕·런던·도쿄 등 OVERSEAS_CITIES)면 생략 가능',
         },
         birthTimezone: {
           type: 'string',
@@ -150,6 +155,11 @@ const toolSchemaFactories: Record<string, () => Tool> = {
           type: 'string',
           enum: ['same-day', 'next-day'],
           description: '23시대 자시의 일주: same-day(당일, 기본) | next-day(다음 날)',
+        },
+        sinSalBasis: {
+          type: 'string',
+          enum: ['year', 'day', 'both'],
+          description: '신살(도화·역마·화개) 기준 지지: year(연지) | day(일지) | both(둘 중 하나, 기본)',
         },
         targetDate: { type: 'string', description: 'YYYY-MM-DD' },
       },
@@ -175,7 +185,7 @@ const toolSchemaFactories: Record<string, () => Tool> = {
         gender: { type: 'string', enum: ['male', 'female'] },
         birthLongitude: {
           type: 'number',
-          description: '해외 출생 시 출생지 경도(동경 +, 서경 -). 지정 시 birthCity 경도 대신 사용',
+          description: '해외 출생 시 출생지 경도(동경 +, 서경 -). 지정 시 birthCity 경도 대신 사용. birthCity가 해외 주요 도시(뉴욕·런던·도쿄 등 OVERSEAS_CITIES)면 생략 가능',
         },
         birthTimezone: {
           type: 'string',
@@ -185,6 +195,11 @@ const toolSchemaFactories: Record<string, () => Tool> = {
           type: 'string',
           enum: ['same-day', 'next-day'],
           description: '23시대 자시의 일주: same-day(당일, 기본) | next-day(다음 날)',
+        },
+        sinSalBasis: {
+          type: 'string',
+          enum: ['year', 'day', 'both'],
+          description: '신살(도화·역마·화개) 기준 지지: year(연지) | day(일지) | both(둘 중 하나, 기본)',
         },
         age: { type: 'number', description: '조회할 만 나이(선택). targetYear와 함께 주면 targetYear 우선' },
         targetYear: {
@@ -221,7 +236,7 @@ const toolSchemaFactories: Record<string, () => Tool> = {
         gender: { type: 'string', enum: ['male', 'female'] },
         birthLongitude: {
           type: 'number',
-          description: '해외 출생 시 출생지 경도(동경 +, 서경 -). 지정 시 birthCity 경도 대신 사용',
+          description: '해외 출생 시 출생지 경도(동경 +, 서경 -). 지정 시 birthCity 경도 대신 사용. birthCity가 해외 주요 도시(뉴욕·런던·도쿄 등 OVERSEAS_CITIES)면 생략 가능',
         },
         birthTimezone: {
           type: 'string',
@@ -231,6 +246,11 @@ const toolSchemaFactories: Record<string, () => Tool> = {
           type: 'string',
           enum: ['same-day', 'next-day'],
           description: '23시대 자시의 일주: same-day(당일, 기본) | next-day(다음 날)',
+        },
+        sinSalBasis: {
+          type: 'string',
+          enum: ['year', 'day', 'both'],
+          description: '신살(도화·역마·화개) 기준 지지: year(연지) | day(일지) | both(둘 중 하나, 기본)',
         },
         periodType: {
           type: 'string',

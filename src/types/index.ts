@@ -70,7 +70,11 @@ export interface BirthOptions {
   timezone?: string;
   /** 23시대 자시의 일주: same-day(당일 유지, 기본) | next-day(다음 날) */
   ziHourMode?: 'same-day' | 'next-day';
+  /** 신살(도화·역마·화개) 기준 지지: year(연지) | day(일지) | both(둘 중 하나, 기본) */
+  sinSalBasis?: SinSalBasis;
 }
+
+export type SinSalBasis = 'year' | 'day' | 'both';
 
 // 사주팔자 전체 데이터
 export interface SajuData {

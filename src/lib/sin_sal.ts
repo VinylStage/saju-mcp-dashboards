@@ -9,6 +9,7 @@ import type {
   SinSalInfo,
   HeavenlyStem,
   EarthlyBranch,
+  SinSalBasis,
 } from '../types/index.js';
 
 /**
@@ -249,71 +250,27 @@ const CHEON_EUL_GWI_IN_TABLE: Record<HeavenlyStem, EarthlyBranch[]> = {
   계: ['사', '묘'],
 };
 
+/** 삼합 그룹별 도화·역마·화개 지지 */
+const SAMHAP_SINSAL: { group: EarthlyBranch[]; 도화살: EarthlyBranch; 역마살: EarthlyBranch; 화개살: EarthlyBranch }[] = [
+  { group: ['인', '오', '술'], 도화살: '묘', 역마살: '신', 화개살: '술' },
+  { group: ['사', '유', '축'], 도화살: '오', 역마살: '해', 화개살: '축' },
+  { group: ['신', '자', '진'], 도화살: '유', 역마살: '인', 화개살: '진' },
+  { group: ['해', '묘', '미'], 도화살: '자', 역마살: '사', 화개살: '미' },
+];
+
 /**
- * 도화살 판단: 연지·일지가 속한 삼합 그룹의 도화지가 사주 내 존재하는지 확인
+ * 도화·역마·화개: 기준 지지(연지·일지)의 삼합 그룹 대상 지지가 나머지 기둥에 있는지 (Phase 2 B7)
  */
-function checkDoHwaSal(
-  yearBranch: EarthlyBranch,
-  dayBranch: EarthlyBranch,
+function checkSamhapSinSal(
+  kind: '도화살' | '역마살' | '화개살',
   branches: EarthlyBranch[],
+  basis: SinSalBasis
 ): boolean {
-  const branchSet = new Set(branches);
-
-  const doHwaTable: { group: EarthlyBranch[]; doHwa: EarthlyBranch }[] = [
-    { group: ['인', '오', '술'], doHwa: '묘' },
-    { group: ['사', '유', '축'], doHwa: '오' },
-    { group: ['신', '자', '진'], doHwa: '유' },
-    { group: ['해', '묘', '미'], doHwa: '자' },
-  ];
-
-  for (const { group, doHwa } of doHwaTable) {
-    if ((group.includes(yearBranch) || group.includes(dayBranch)) && branchSet.has(doHwa)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-/**
- * 역마살 판단 (지지 조합)
- */
-function checkYeokMaSal(branches: EarthlyBranch[]): boolean {
-  const branchSet = new Set(branches);
-
-  // 인오술일주 → 신
-  if (
-    (branchSet.has('인') || branchSet.has('오') || branchSet.has('술')) &&
-    branchSet.has('신')
-  ) {
-    return true;
-  }
-
-  // 사유축일주 → 해
-  if (
-    (branchSet.has('사') || branchSet.has('유') || branchSet.has('축')) &&
-    branchSet.has('해')
-  ) {
-    return true;
-  }
-
-  // 신자진일주 → 인
-  if (
-    (branchSet.has('신') || branchSet.has('자') || branchSet.has('진')) &&
-    branchSet.has('인')
-  ) {
-    return true;
-  }
-
-  // 해묘미일주 → 사
-  if (
-    (branchSet.has('해') || branchSet.has('묘') || branchSet.has('미')) &&
-    branchSet.has('사')
-  ) {
-    return true;
-  }
-
-  return false;
+  const basisIdx = basis === 'year' ? [0] : basis === 'day' ? [2] : [0, 2];
+  return basisIdx.some((bi) => {
+    const row = SAMHAP_SINSAL.find((r) => r.group.includes(branches[bi]!));
+    return row !== undefined && branches.some((b, i) => i !== bi && b === row[kind]);
+  });
 }
 
 /**
@@ -340,50 +297,9 @@ function checkGongMang(dayBranch: EarthlyBranch, branches: EarthlyBranch[]): boo
 }
 
 /**
- * 화개살 판단 (지지 조합)
- */
-function checkHwaGaeSal(branches: EarthlyBranch[]): boolean {
-  const branchSet = new Set(branches);
-
-  // 인오술 → 술
-  if (
-    (branchSet.has('인') || branchSet.has('오') || branchSet.has('술')) &&
-    branchSet.has('술')
-  ) {
-    return true;
-  }
-
-  // 사유축 → 축
-  if (
-    (branchSet.has('사') || branchSet.has('유') || branchSet.has('축')) &&
-    branchSet.has('축')
-  ) {
-    return true;
-  }
-
-  // 신자진 → 진
-  if (
-    (branchSet.has('신') || branchSet.has('자') || branchSet.has('진')) &&
-    branchSet.has('진')
-  ) {
-    return true;
-  }
-
-  // 해묘미 → 미
-  if (
-    (branchSet.has('해') || branchSet.has('묘') || branchSet.has('미')) &&
-    branchSet.has('미')
-  ) {
-    return true;
-  }
-
-  return false;
-}
-
-/**
  * 사주에서 신살 찾기
  */
-export function findSinSals(sajuData: SajuData): SinSal[] {
+export function findSinSals(sajuData: SajuData, basis: SinSalBasis = 'both'): SinSal[] {
   const sinSals: SinSal[] = [];
   const dayStem = sajuData.day.stem;
   const dayBranch = sajuData.day.branch;
@@ -402,13 +318,11 @@ export function findSinSals(sajuData: SajuData): SinSal[] {
     sinSals.push('천을귀인');
   }
 
-  // 도화살 체크 (연지·일지 기준)
-  if (checkDoHwaSal(sajuData.year.branch, dayBranch, branches)) {
+  if (checkSamhapSinSal('도화살', branches, basis)) {
     sinSals.push('도화살');
   }
 
-  // 역마살 체크
-  if (checkYeokMaSal(branches)) {
+  if (checkSamhapSinSal('역마살', branches, basis)) {
     sinSals.push('역마살');
   }
 
@@ -417,8 +331,7 @@ export function findSinSals(sajuData: SajuData): SinSal[] {
     sinSals.push('공망');
   }
 
-  // 화개살 체크
-  if (checkHwaGaeSal(branches)) {
+  if (checkSamhapSinSal('화개살', branches, basis)) {
     sinSals.push('화개살');
   }
 
