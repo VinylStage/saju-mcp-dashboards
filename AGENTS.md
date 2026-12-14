@@ -5,7 +5,7 @@
 ## Quick Reference
 
 - **언어**: 모든 응답 한국어 (기술 용어는 영문 병기 가능)
-- **기술 스택**: TypeScript (ES2022, strict), Node.js 18+, MCP SDK, Zod, date-fns
+- **기술 스택**: TypeScript (ES2022, strict), Node.js 24+, MCP SDK, Zod, date-fns
 - **빌드**: `npm run build` | **린트**: `npm run lint` | **테스트**: `npm test`
 
 ## Core Rules (절대 불변)

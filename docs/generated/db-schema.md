@@ -52,7 +52,7 @@ interface WuXingData {
 ### 절기 (solar_terms_*.ts)
 
 ```typescript
-// 24절기 데이터 (1900-2200, 4개 파일로 분할)
+// 24절기 데이터 (1900-2200, 4개 파일로 분할; astronomy-engine으로 초 단위 생성, 연 라벨은 입춘 기준)
 // solar_terms_1900_2019.ts, solar_terms.ts (2020-2030)
 // solar_terms_2031_2100.ts, solar_terms_2101_2200.ts
 // + solar_terms_complete.ts (통합 조회)

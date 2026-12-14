@@ -15,6 +15,10 @@
 }
 ```
 
+## 자동 등록
+
+`scripts/install.ps1`(Windows) / `scripts/install.sh`(macOS·Linux). 옵션 `--dry-run`, `--config`, `--name`, `--node`. 기존 설정은 보존·백업되며 적용 후 앱 완전 종료·재시작 필요. 구현: `src/installer/`. 상세는 README.
+
 ## 빌드 후 테스트
 
 `npm run build` 실행 후:

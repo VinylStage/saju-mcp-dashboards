@@ -10,6 +10,7 @@ fortuneteller/
 │   ├── index.ts              # 진입점 (stdio transport)
 │   ├── server-http.ts        # HTTP transport (Railway 배포)
 │   ├── smithery.ts           # Smithery 통합
+│   ├── installer/            # Claude 데스크톱 설정 자동 등록 CLI (scripts/install.*)
 │   │
 │   ├── core/                 # [L1] MCP 프레임워크 레이어
 │   │   ├── server.ts         #   서버 인스턴스 생성 + 핸들러 등록
@@ -85,7 +86,7 @@ fortuneteller/
 │   │   ├── heavenly_stems.ts #   천간 10개
 │   │   ├── earthly_branches.ts # 지지 12개 + 지장간
 │   │   ├── wuxing.ts         #   오행 관계
-│   │   ├── solar_terms.ts    #   절기 통합 (1900-2200)
+│   │   ├── solar_terms.ts    #   절기 통합 (1900-2200, 천문 계산 생성)
 │   │   ├── lunar_table.ts    #   음력 통합 (1900-2200)
 │   │   ├── longitude_table.ts # 162개 시군구 경도
 │   │   ├── modern_careers.ts #   500+ 직업 DB
@@ -207,3 +208,9 @@ fortuneteller/
 | `zod` | 입력 스키마 검증 |
 
 외부 API 의존성: **없음** (모든 데이터 로컬 테이블 기반, 1900-2200)
+
+## 시간 처리 계층 요약
+
+- `src/lib/term_boundary.ts`: 절기 순간 기준 연주·월주 판정(`getYearPillarAt`, `getMonthPillarAt`, `getMonthIndexAt`, `getTermTransitionOn`).
+- `termInstant`(경도 보정 없음, 절기 판정)와 `pillarInstant`(경도 보정, 일주·시주)를 분리.
+- `src/lib/dae_un.ts`: `calculateDaeUnPrecise`, `daewoonPrecision`(minute|hour|day). 상세는 루트 ARCHITECTURE.md.

@@ -63,6 +63,6 @@
 - 선언 파일 (.d.ts) 포함 (타입 체크용)
 
 ### 지원 환경
-- Node.js >= 18.0.0
+- Node.js >= 24.0.0 (`package.json` engines)
 - MCP SDK stdio 및 HTTP transport
 - Railway, Smithery 배포 지원
