@@ -276,7 +276,8 @@ export interface DailyFortune {
     base: number;
     stemElement: number; // 일진 천간 오행 vs 용신/희신/기신
     branchElement: number; // 일진 지지 오행 vs 용신/희신/기신
-    relations: number; // 원국 4지지와 육합·충·형·복음 합계
+    relations: number; // 원국 4지지와 육합·충·형·복음·원진·삼합·방합·삼형 합계
+    layers: { daeUn: string | null; seUn: string; wolUn: string; total: number }; // 대운·세운·월운 층 (Phase 2 B4)
     items: string[]; // 가감 근거
   };
 }
