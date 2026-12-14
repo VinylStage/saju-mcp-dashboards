@@ -17,7 +17,7 @@ if [ "$NODE_MAJOR" -lt 24 ]; then
   exit 1
 fi
 
-YARN="$(sed -n 's/^yarnPath:[[:space:]]*//p' .yarnrc.yml)"
+YARN="$(sed -n 's/^yarnPath:[[:space:]]*//p' .yarnrc.yml | tr -d '\r')"
 if [ -z "$YARN" ] || [ ! -f "$YARN" ]; then
   echo ".yarnrc.yml의 yarnPath를 찾지 못했습니다." >&2
   exit 1
