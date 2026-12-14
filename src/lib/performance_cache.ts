@@ -175,7 +175,7 @@ if (typeof setInterval !== 'undefined') {
       const yongSinCleaned = yongSinCache.cleanup();
 
       if (sajuCleaned + daeUnCleaned + yongSinCleaned > 0) {
-        console.log(
+        console.error(
           `[Cache Cleanup] 만료된 캐시 ${sajuCleaned + daeUnCleaned + yongSinCleaned}개 정리 완료`
         );
       }
