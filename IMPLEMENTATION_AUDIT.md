@@ -2,6 +2,17 @@
 
 변경 기록: 무엇을, 왜 바꿨는지, 바꾸지 않은 것, 남은 위험.
 
+## 2026-12-14 — Docker 구성 제거
+
+### 변경
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore` 삭제.
+
+### 이유
+- 사용하지 않음(소유자 결정). Dockerfile은 PnP 상태에서 `node dist/server-http.js`가 시작하지 못하는 상태로 방치되어 있었다.
+
+### 바꾸지 않은 것
+- `railway.json`(Nixpacks 빌드, Docker 아님), `smithery.yaml`.
+
 ## 2026-12-14 — Claude Desktop 설치 스크립트
 
 ### 변경
