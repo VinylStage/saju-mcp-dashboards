@@ -2,6 +2,21 @@
 
 변경 기록: 무엇을, 왜 바꿨는지, 바꾸지 않은 것, 남은 위험.
 
+## 2026-12-14 — Yarn 링커를 node-modules로 고정
+
+### 변경
+- `.yarnrc.yml`: `nodeLinker: node-modules` 추가.
+
+### 이유
+- 기본 링커가 PnP여서 #27 이후 `yarn install`이 `node_modules`를 지웠다. Claude Desktop(`node dist/index.js`)과 Dockerfile(`node dist/server-http.js`)은 PnP 로더 없이 node를 직접 실행하므로 `ERR_MODULE_NOT_FOUND: @modelcontextprotocol/sdk`로 서버가 시작하지 못했다.
+- ts-jest도 PnP에서 peer 오류가 나서 #27 검증 때 `YARN_NODE_LINKER=node-modules`를 별도로 써야 했다.
+
+### 바꾸지 않은 것
+- yarn.lock, 의존성 버전.
+
+### 검증
+- `yarn install`, `yarn build`, `yarn test`(16 스위트 215 테스트 통과), `node dist/index.js` stdio initialize/tools/list 정상.
+
 ## 2026-12-14 — 의존성 최신화 (#27)
 
 ### 변경
