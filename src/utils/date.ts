@@ -48,8 +48,8 @@ export function getAdjustedBirthInstantForSaju(
  * 사주 계산용 시각 2종
  * - pillarInstant: 지방평균태양시를 KST 표기로 옮긴 시각 (일주·시주용)
  * - termInstant: 절기 비교용 시각 (연주·월주·대운용)
- * 옵션(경도·타임존) 미지정 시 기존 동작과 동일: 두 값 모두 getAdjustedBirthInstantForSaju
- * 옵션 지정 시 termInstant는 실제 출생 순간(UTC), pillarInstant = 실제 순간 + (경도 - 135)×4분
+ * termInstant는 항상 보정 없는 실제 출생 순간(표준시 instant)이다 — 절입은 절대 시각이므로 경도 보정을 넣지 않는다(spec 2.2).
+ * pillarInstant = 실제 순간 + 경도 보정(일주·시주용)
  */
 export function getBirthInstantsForSaju(
   solarDate: string,
@@ -59,7 +59,7 @@ export function getBirthInstantsForSaju(
 ): { pillarInstant: Date; termInstant: Date } {
   if (options?.longitude === undefined && options?.timezone === undefined) {
     const adjusted = getAdjustedBirthInstantForSaju(solarDate, birthTime, birthCity);
-    return { pillarInstant: adjusted, termInstant: adjusted };
+    return { pillarInstant: adjusted, termInstant: parseBirthDateTimeKorea(solarDate, birthTime) };
   }
 
   const timezone = options.timezone ?? KOREA_TIMEZONE;

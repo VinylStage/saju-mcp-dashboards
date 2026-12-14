@@ -7,7 +7,7 @@ import { formatInTimeZone, toDate } from 'date-fns-tz';
 import type { SajuData, Pillar, Gender, CalendarType, WuXing, BirthOptions } from '../types/index.js';
 import { getHeavenlyStemByIndex } from '../data/heavenly_stems.js';
 import { getEarthlyBranchByIndex, analyzeBranchRelations, checkWolRyeong, calculateJiJangGanStrength } from '../data/earthly_branches.js';
-import { getCurrentSolarTerm, getSolarTermMonthIndex } from '../data/solar_terms.js';
+import { getYearPillarAt, getMonthPillarAt, getMonthIndexAt } from './term_boundary.js';
 import { WUXING_DATA } from '../data/wuxing.js';
 import { convertCalendar } from './calendar.js';
 import { getBirthInstantsForSaju } from '../utils/date.js';
@@ -71,10 +71,10 @@ export function calculateSaju(
   );
 
   // 연주 계산
-  const yearPillar = calculateYearPillar(termInstant);
+  const yearPillar = getYearPillarAt(termInstant);
 
   // 월주 계산
-  const monthPillar = calculateMonthPillar(termInstant, yearPillar);
+  const monthPillar = getMonthPillarAt(termInstant, yearPillar);
 
   // 일주 계산 (next-day 모드: 23시대 자시는 다음 날 일주)
   const isLateZi = parseInt(formatInTimeZone(pillarInstant, SEOUL_TZ, 'H'), 10) >= 23;
@@ -146,8 +146,7 @@ export function calculateSaju(
   sajuData.branchRelations = analyzeBranchRelations(branches);
 
   // 지장간 세력 계산
-  const currentSolarTerm = getCurrentSolarTerm(termInstant);
-  const monthIndex = getSolarTermMonthIndex(currentSolarTerm);
+  const monthIndex = getMonthIndexAt(termInstant);
   sajuData.jiJangGan = {
     year: calculateJiJangGanStrength(yearPillar.branch, monthIndex),
     month: calculateJiJangGanStrength(monthPillar.branch, monthIndex),
@@ -191,92 +190,6 @@ export function calculateSaju(
   sajuCache.set(cacheKey, sajuData);
 
   return sajuData;
-}
-
-/**
- * 연주(年柱) 계산
- */
-function calculateYearPillar(date: Date): Pillar {
-  const year = date.getFullYear();
-
-  // 입춘 이전이면 전년도로 계산
-  const solarTerm = getCurrentSolarTerm(date);
-  const month = date.getMonth() + 1;
-  let sajuYear = year;
-
-  // 1월이나 2월 초에 입춘 이전이면 전년도
-  // 입춘 이전 절기: 동지, 소한, 대한
-  if (month <= 2 && (solarTerm === '동지' || solarTerm === '소한' || solarTerm === '대한')) {
-    sajuYear = year - 1;
-  }
-
-  // 갑자(甲子)년 기준: 1984년, 1924년, 1864년...
-  // 60갑자 순환
-  const stemIndex = (sajuYear - 4) % 10;
-  const branchIndex = (sajuYear - 4) % 12;
-
-  const stem = getHeavenlyStemByIndex(stemIndex);
-  const branch = getEarthlyBranchByIndex(branchIndex);
-
-  return {
-    stem: stem.korean,
-    branch: branch.korean,
-    stemElement: stem.element,
-    branchElement: branch.element,
-    yinYang: stem.yinYang,
-  };
-}
-
-/**
- * 월주(月柱) 계산
- */
-function calculateMonthPillar(date: Date, yearPillar: Pillar): Pillar {
-  const solarTerm = getCurrentSolarTerm(date);
-  const monthIndex = getSolarTermMonthIndex(solarTerm);
-
-  // 월지 계산: 인월부터 시작 (입춘)
-  const branchIndex = (monthIndex + 2) % 12; // 인(寅)월부터
-
-  // 월간 계산: 연간에 따라 결정 (전통적인 월간 기산법)
-  const yearStem = getHeavenlyStemByIndex(
-    ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'].indexOf(yearPillar.stem)
-  );
-
-  const yearStemIndex = yearStem.index;
-  let monthStemStart: number;
-
-  // 연간에 따른 월간 시작점 결정
-  if (yearStemIndex === 0 || yearStemIndex === 5) { 
-    // 갑년(甲), 기년(己): 병인월(丙寅月)부터
-    monthStemStart = 2; // 병(丙)
-  } else if (yearStemIndex === 1 || yearStemIndex === 6) { 
-    // 을년(乙), 경년(庚): 무인월(戊寅月)부터
-    monthStemStart = 4; // 무(戊)
-  } else if (yearStemIndex === 2 || yearStemIndex === 7) { 
-    // 병년(丙), 신년(辛): 경인월(庚寅月)부터
-    monthStemStart = 6; // 경(庚)
-  } else if (yearStemIndex === 3 || yearStemIndex === 8) { 
-    // 정년(丁), 임년(壬): 임인월(壬寅月)부터
-    monthStemStart = 8; // 임(壬)
-  } else { 
-    // 무년(戊), 계년(癸): 갑인월(甲寅月)부터
-    monthStemStart = 0; // 갑(甲)
-  }
-
-  // 인월(寅月, 지지 인덱스 2)부터 시작하므로, 월수 차이를 계산
-  const monthOffset = branchIndex >= 2 ? branchIndex - 2 : branchIndex + 10;
-  const stemIndex = (monthStemStart + monthOffset) % 10;
-
-  const stem = getHeavenlyStemByIndex(stemIndex);
-  const branch = getEarthlyBranchByIndex(branchIndex);
-
-  return {
-    stem: stem.korean,
-    branch: branch.korean,
-    stemElement: stem.element,
-    branchElement: branch.element,
-    yinYang: stem.yinYang,
-  };
 }
 
 /**

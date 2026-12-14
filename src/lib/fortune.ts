@@ -2,6 +2,7 @@
  * 운세 분석 로직
  */
 
+import { getTermTransitionOn } from './term_boundary.js';
 import type { SajuData, FortuneAnalysis, FortuneAnalysisType, DailyFortune, WuXing } from '../types/index.js';
 import { WUXING_DATA, analyzeWuXingBalance } from '../data/wuxing.js';
 import { interpretAllTenGods, calculateTenGod } from './ten_gods.js';
@@ -707,8 +708,11 @@ export function getDailyFortune(sajuData: SajuData, date: string): DailyFortune 
   const health = overall + (isResource ? 4 : 0) - clashOrPunish * 4;
   const love = overall + (spouseStar ? 8 : 0) + harmonies * 4 - (spouseClash ? 6 : 0);
 
+  const termTransition = getTermTransitionOn(date);
+
   return {
     date,
+    ...(termTransition ? { termTransition } : {}),
     grade: gradeOf(clampLuck(overall)),
     overallLuck: clampLuck(overall),
     wealthLuck: clampLuck(wealth),

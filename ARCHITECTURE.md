@@ -58,6 +58,22 @@
 
 **불변 규칙**: 각 단계는 이전 단계 결과에 의존. 순서 변경/건너뛰기 절대 금지.
 
+## 시간 처리 계층 (절기·대운·세운·월운)
+
+```
+solar_terms_*.ts (생성물, UTC instant + KST 표기, 초 단위)
+  -> term_boundary.ts  연주(입춘)·월주(12절)·절입일 판정의 단일 진입점
+       -> saju.ts      연주·월주·지장간 월 인덱스
+       -> wol_un.ts    월운 절입 구간(termStart/termEnd)
+       -> fortune.ts   일운 termTransition
+  -> dae_un.ts         입운일·대운수·대운별 시작일 (calculateDaeUnPrecise)
+```
+
+- 절기 테이블: `scripts/generate_solar_terms_astro.ts`가 astronomy-engine(devDependency, 런타임 의존 없음)으로 생성. 데이터 파일 수동 편집 금지. 태양 황경 도달 시각을 초 단위로 반올림해 저장.
+- 테이블의 `year`는 입춘 기준 라벨이다(소한은 전년 라벨). 양력 연도로 찾을 때는 `formatInTimeZone(..., 'yyyy')`로 직접 비교한다.
+- `getBirthInstantsForSaju`: `termInstant`는 보정 없는 표준시 instant(연주·월주·대운용), `pillarInstant`는 경도 보정 적용(일주·시주용). 경도 보정은 시주·일주에만 쓴다.
+- 대운수 환산: 3일=1년, 1일=4개월, 1시간=5일, 1분=2시간, 30일=1개월. `daewoonPrecision`(minute 기본 | hour | day)으로만 유파 차이를 흡수한다.
+
 ## 7 MCP Tools
 
 | 도구 | 설명 | 주요 의존 모듈 |
@@ -77,6 +93,7 @@
 | `@modelcontextprotocol/sdk` | MCP 프로토콜 (stdio + SSE) |
 | `@smithery/sdk` | Smithery 배포 통합 |
 | `date-fns` / `date-fns-tz` | 날짜 처리 + 타임존 |
+| `astronomy-engine` (dev) | 절기 테이블 생성 스크립트 전용, 런타임 미사용 |
 | `zod` | 입력 스키마 검증 |
 
 외부 API 의존성: **없음** (모든 데이터 로컬 테이블 기반, 1900-2200)

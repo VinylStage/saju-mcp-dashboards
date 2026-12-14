@@ -25,13 +25,13 @@ describe('절(節) 탐색', () => {
   test('12월 중순 출생의 다음 절은 소한', () => {
     const term = getNextJieSolarTermByInstant(new Date('2020-12-20T12:00:00+09:00'));
     expect(term?.term).toBe('소한');
-    expect(term?.datetime).toBe('2021-01-05T12:05:00+09:00');
+    expect(term?.datetime).toBe('2021-01-05T12:23:46+09:00');
   });
 
   test('11월 말 출생의 이전 절은 입동 (소설 아님)', () => {
     const term = getPreviousJieSolarTermByInstant(new Date('2021-11-28T12:00:00+09:00'));
     expect(term?.term).toBe('입동');
-    expect(term?.datetime).toBe('2021-11-07T13:41:00+09:00');
+    expect(term?.datetime).toBe('2021-11-07T13:58:54+09:00');
   });
 });
 

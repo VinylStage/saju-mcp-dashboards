@@ -25,3 +25,37 @@
 ### 남은 위험
 - zod 4 + MCP SDK 조합은 stdio 스모크 테스트로만 확인
 - 저장소 기본 설정은 Yarn PnP인데 ts-jest가 PnP에서 jest-util peer 오류를 냄. 검증은 `YARN_NODE_LINKER=node-modules`로 수행
+
+## 2026-12-14 — 절기(천문) 기준 대운·세운·월운 정밀화 (#28, spec v1 Phase 1)
+
+### 변경
+- 절기 테이블 4개(1900–2200, 7,224행)를 astronomy-engine으로 재생성(초 단위, `scripts/generate_solar_terms_astro.ts`). 기존 테이블은 Meeus 단순식이라 평균 9분, 최대 약 28분 오차(1998 소서 약 7분 이름)였다.
+- `getBirthInstantsForSaju`: 기본 경로에서도 `termInstant`를 보정 없는 표준시 instant로 변경(spec 2.2). 연주·월주·대운 기준 절기 비교에서 진태양시 보정 제거.
+- `term_boundary.ts` 신설: `getYearPillarAt`(입춘 instant), `getMonthPillarAt`(12절 instant), `getMonthIndexAt`, `getTermTransitionOn`. `saju.ts`의 연주·월주·지장간 월 인덱스가 이를 사용. 기존 구현은 근사 날짜표(`getCurrentSolarTerm`, ±1일)와 서버 로컬 타임존(`getFullYear`)을 썼다.
+- `dae_un.ts`: `calculateDaeUnPrecise` 추가(입운일, 대운수, 대운별 시작일, 만/세는 나이, 한자 간지, 표준시 경고). `startDate`는 입운일 + 10년×n으로 변경(기존: 경과일÷3×365.2425일 연속 환산, 경계에서 1일 차이).
+- `get_dae_un`: 기존 출력 유지, 끝에 JSON 블록(`## 대운 정밀 계산`) 추가, 인자 `daewoonPrecision`(minute|hour|day) 추가.
+- `daeun_analysis.ts`: 대운 시작 나이 계산의 출생 시각을 보정 없는 instant로 변경(T5).
+- `wol_un.ts`: `termStart/termEnd`가 소한·1월·12월에서 다음 해 값(예: 2028-01-06)을 반환하던 버그 수정(테이블 year 라벨이 입춘 기준이라 발생).
+- `get_daily_fortune`: 절입일에 `termTransition {name, instantKst}` 추가(없는 날은 필드 없음).
+
+### 테스트
+- `tests/astro-timing.test.ts`: T1~T5, 월운 경계, 일운 termTransition.
+- 기대값 변경: 입운일 2007-11-10 → 2007-11-09(dae-un-start-date, profile), 절기 시각(dae-un-jie, solar-terms-verification), KASI 앵커 허용 오차 60분 → 2분.
+- KASI 앵커 2025 우수·경칩·곡우는 UTC+8 값이 +09:00으로 표기된 입력 오류였다(1시간 차). lunar-javascript(UTC+8)+1시간과 일치하도록 수정.
+
+### 검증
+- lunar-javascript 1.7.9 교차 비교(690건 표본): 최대 62초(2098년), 대부분 수 초 이내.
+- spec 절입 시각과의 차이는 5~15초. spec 값은 lunar-javascript 기반이고 천문 계산 값이 근거다. 테스트는 ±30초 허용.
+
+### 바꾸지 않은 항목
+- `se_un.ts`, `seyun_analysis.ts`, `wolun_analysis.ts`의 연·월 간지는 양력 연·월 번호 기반(경계 시각 미사용). Phase 2 범위로 남김.
+- `jijanggan_precise.ts`, `unified_data_query.ts`의 절기 조회. 호출부가 넘기는 시각 기준을 그대로 둠.
+- `calendar.ts`의 `getCurrentSolarTermPrecise`(date.getFullYear 사용)는 그대로.
+- 구 생성 스크립트(`generate_solar_terms*.ts`)는 이력으로 보존. 재생성은 새 스크립트 사용.
+- Phase 2(B1~B7)는 미착수.
+
+### 잔여 리스크
+- 1900-01-01~19는 테이블에 소한·대설이 없어 근사일(소한 1/6)로 판정.
+- 2100년 이후 ΔT 외삽 불확실성(수십 초).
+- 1948~1961, 1987~1988년 출생은 IANA Asia/Seoul 규칙에 의존하며 `warnings`로만 안내.
+- 월주 판정이 보정 없는 표준시로 바뀌어 절입 ±32분 이내 출생자의 월주가 이전 결과와 달라질 수 있음(spec 2.2에 부합).

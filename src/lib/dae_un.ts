@@ -6,10 +6,10 @@
 import type { SajuData, HeavenlyStem, EarthlyBranch, WuXing } from '../types/index.js';
 import { getHeavenlyStemByIndex } from '../data/heavenly_stems.js';
 import { getEarthlyBranchByIndex } from '../data/earthly_branches.js';
-import { getNextJieSolarTermByInstant, getPreviousJieSolarTermByInstant } from '../data/solar_terms.js';
+import { SOLAR_TERMS, getNextJieSolarTermByInstant, getPreviousJieSolarTermByInstant } from '../data/solar_terms.js';
+import type { SolarTermComplete } from '../data/solar_terms.js';
 import { daeUnCache, generateDaeUnCacheKey } from './performance_cache.js';
 import { getBirthInstantsForSaju } from '../utils/date.js';
-import { addYears } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 
 export interface DaeUnPeriod {
@@ -20,7 +20,7 @@ export interface DaeUnPeriod {
   stemElement: WuXing;
   branchElement: WuXing;
   pillarIndex: number; // 몇 번째 대운인지 (0부터 시작)
-  startDate: string; // 대운 시작 일자 (KST, YYYY-MM-DD). 절기까지 경과일 ÷ 3 = 년 (연속 환산)
+  startDate: string; // 대운 시작 일자 (KST, YYYY-MM-DD). 입운일(출생+대운수 달력 가산) + 10년×n
 }
 
 /**
@@ -49,7 +49,7 @@ export function calculateDaeUn(
   const daeUnPeriods: DaeUnPeriod[] = [];
 
   // 1. 대운 시작 나이 계산 (간단화: 남자 양년생/여자 음년생은 순행, 그 외는 역행)
-  const { startAge, firstStart } = calculateDaeUnStart(sajuData);
+  const { startAge, entry } = calculateDaeUnStart(sajuData);
 
   // 2. 대운 순행/역행 결정
   const isForward = isDaeUnForward(sajuData);
@@ -86,7 +86,7 @@ export function calculateDaeUn(
       stemElement: stem.element,
       branchElement: branch.element,
       pillarIndex: i,
-      startDate: formatInTimeZone(addYears(firstStart, i * 10), 'Asia/Seoul', 'yyyy-MM-dd'),
+      startDate: ymdToString(addYmd(entry, i * 10, 0, 0)),
     });
   }
 
@@ -126,56 +126,179 @@ export function getDaeUnAtAge(
  * 출처: 명리정종, 적천수 등 전통 명리서
  */
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
-const DAYS_PER_YEAR = 365.2425;
 
-/**
- * 대운 시작: startAge(3일=1년 내림, 기존 규칙)와 첫 대운 시작 시각(경과일/3 년 연속 환산)
- */
-function calculateDaeUnStart(sajuData: SajuData): { startAge: number; firstStart: Date } {
+export type DaewoonPrecision = 'minute' | 'hour' | 'day';
+
+interface Ymd {
+  y: number;
+  m: number;
+  d: number;
+}
+
+interface DaewoonCore {
+  direction: 'forward' | 'backward';
+  referenceTerm: SolarTermComplete | null;
+  elapsedMs: number;
+  totalDays: number;
+  number: { years: number; months: number; days: number };
+  entry: Ymd;
+}
+
+function ymdToString({ y, m, d }: Ymd): string {
+  return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function daysInMonth(y: number, m: number): number {
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+/** 달력 가산: 년·월은 말일 보정, 일은 단순 가산 */
+function addYmd({ y, m, d }: Ymd, years: number, months: number, days: number): Ymd {
+  const total = y * 12 + (m - 1) + years * 12 + months;
+  const ny = Math.floor(total / 12);
+  const nm = (total % 12) + 1;
+  const base = Date.UTC(ny, nm - 1, Math.min(d, daysInMonth(ny, nm)));
+  const out = new Date(base + days * MS_PER_DAY);
+  return { y: out.getUTCFullYear(), m: out.getUTCMonth() + 1, d: out.getUTCDate() };
+}
+
+/** 경과 시간 → 대운수(년·월·일). 3일=1년, 1일=4개월, 1시간=5일, 1분=2시간, 30일=1개월 정규화 */
+function convertElapsedToDaewoonNumber(
+  elapsedMs: number,
+  precision: DaewoonPrecision
+): { years: number; months: number; days: number } {
+  const totalSec = Math.max(0, Math.floor(elapsedMs / 1000));
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const mi = Math.floor((totalSec % 3600) / 60);
+
+  let years = Math.floor(d / 3);
+  let months = (d % 3) * 4;
+  let days = 0;
+  if (precision !== 'day') {
+    days += h * 5;
+  }
+  if (precision === 'minute') {
+    days += Math.floor((mi * 2) / 24);
+  }
+  months += Math.floor(days / 30);
+  days %= 30;
+  years += Math.floor(months / 12);
+  months %= 12;
+  return { years, months, days };
+}
+
+function computeDaewoonCore(sajuData: SajuData, precision: DaewoonPrecision): DaewoonCore {
   const birth = getBirthInstantsForSaju(
     sajuData.solarBirthDate,
     sajuData.birthTime,
     sajuData.birthCity,
     sajuData.birthOptions
   ).termInstant;
-  const totalDays = calculateDaeUnStartDays(sajuData, birth);
+  const direction = isDaeUnForward(sajuData) ? 'forward' : 'backward';
+  const referenceTerm =
+    direction === 'forward' ? getNextJieSolarTermByInstant(birth) : getPreviousJieSolarTermByInstant(birth);
+  const elapsedMs = referenceTerm
+    ? Math.abs(new Date(referenceTerm.datetime).getTime() - birth.getTime())
+    : 15 * MS_PER_DAY;
+  const number = convertElapsedToDaewoonNumber(elapsedMs, precision);
+  const [by, bm, bd] = formatInTimeZone(birth, 'Asia/Seoul', 'yyyy-MM-dd').split('-').map(Number) as [number, number, number];
+  const entry = addYmd({ y: by, m: bm, d: bd }, number.years, number.months, number.days);
+  return { direction, referenceTerm, elapsedMs, totalDays: elapsedMs / MS_PER_DAY, number, entry };
+}
+
+/**
+ * 대운 시작: startAge(3일=1년 내림, 기존 규칙)와 입운일
+ */
+function calculateDaeUnStart(sajuData: SajuData): { startAge: number; entry: Ymd } {
+  const core = computeDaewoonCore(sajuData, 'minute');
   return {
-    startAge: daeUnStartAgeFromThreeDayRule(totalDays),
-    firstStart: new Date(birth.getTime() + (totalDays / 3) * DAYS_PER_YEAR * MS_PER_DAY),
+    startAge: daeUnStartAgeFromThreeDayRule(core.totalDays),
+    entry: core.entry,
   };
 }
 
-/** 출생 시각과 기산 절(節) 사이 경과 일수. 절기 데이터 없으면 15일(=5세) */
-function calculateDaeUnStartDays(sajuData: SajuData, birthDate: Date): number {
-  const isForward = isDaeUnForward(sajuData);
+export interface DaewoonPeriodPrecise {
+  index: number;
+  ganzhi: string;
+  ganzhiHanja: string;
+  startDate: string;
+  startAgeInternational: number;
+  startAgeKorean: number;
+}
 
-  let targetSolarTerm;
-  
-  if (isForward) {
-    // 순행: 출생 후 다음 절기까지
-    targetSolarTerm = getNextJieSolarTermByInstant(birthDate);
+export interface DaewoonPrecise {
+  direction: 'forward' | 'backward';
+  referenceTerm: { name: string; nameHanja: string; instantKst: string };
+  elapsed: { days: number; hours: number; minutes: number; seconds: number };
+  daewoonNumber: { years: number; months: number; days: number; precision: DaewoonPrecision };
+  entryDate: string;
+  periods: DaewoonPeriodPrecise[];
+  warnings: string[];
+}
 
-    if (!targetSolarTerm) {
-      console.warn('다음 절기 데이터를 찾을 수 없습니다. 기본값 5세를 사용합니다.');
-      return 15;
-    }
-
-    const termDate = new Date(targetSolarTerm.datetime);
-    // 순행: 다음 절(節)까지 경과 일수 → 3일 = 1년(세는 정수, 내림). 시·분을 개월로 넣어 반올림하면 표준 만세력과 어긋남.
-    return (termDate.getTime() - birthDate.getTime()) / MS_PER_DAY;
-  } else {
-    // 역행: 출생 전 이전 절기까지
-    targetSolarTerm = getPreviousJieSolarTermByInstant(birthDate);
-
-    if (!targetSolarTerm) {
-      console.warn('이전 절기 데이터를 찾을 수 없습니다. 기본값 5세를 사용합니다.');
-      return 15;
-    }
-
-    const termDate = new Date(targetSolarTerm.datetime);
-    // 역행: 이전 절(節)부터 출생까지 경과 일수 → 3일 = 1년(내림)
-    return (birthDate.getTime() - termDate.getTime()) / MS_PER_DAY;
+function koreanStandardTimeWarnings(birthDate: string): string[] {
+  const year = parseInt(birthDate.slice(0, 4), 10);
+  const out: string[] = [];
+  if (year >= 1954 && year <= 1961) {
+    out.push('1954~1961년은 한국 표준시가 UTC+8:30이던 시기입니다. 출생 시각 해석을 확인하세요.');
   }
+  if ((year >= 1948 && year <= 1960) || (year >= 1987 && year <= 1988)) {
+    out.push('서머타임 시행 구간(1948~1960 일부, 1987~1988)입니다. 입력 시각이 시계 표기인지 확인하세요.');
+  }
+  return out;
+}
+
+/**
+ * 대운 정밀 계산 (spec v1 §2.3~2.6)
+ * 입운일 = 출생 instant + 대운수(달력 가산), n번째 대운 = 입운일 + 10×(n-1)년
+ */
+export function calculateDaeUnPrecise(
+  sajuData: SajuData,
+  precision: DaewoonPrecision = 'minute',
+  limit: number = 10
+): DaewoonPrecise {
+  const core = computeDaewoonCore(sajuData, precision);
+  const periods = calculateDaeUn(sajuData).slice(0, limit);
+  const [by, bm, bd] = sajuData.solarBirthDate.split('-').map(Number) as [number, number, number];
+  const totalSec = Math.floor(core.elapsedMs / 1000);
+  const term = core.referenceTerm;
+  const termData = SOLAR_TERMS.find((t) => t.name === term?.term);
+
+  return {
+    direction: core.direction,
+    referenceTerm: {
+      name: term?.term ?? '',
+      nameHanja: termData?.hanja ?? '',
+      instantKst: term
+        ? formatInTimeZone(new Date(term.datetime), 'Asia/Seoul', "yyyy-MM-dd'T'HH:mm:ssxxx")
+        : '',
+    },
+    elapsed: {
+      days: Math.floor(totalSec / 86400),
+      hours: Math.floor((totalSec % 86400) / 3600),
+      minutes: Math.floor((totalSec % 3600) / 60),
+      seconds: totalSec % 60,
+    },
+    daewoonNumber: { ...core.number, precision },
+    entryDate: ymdToString(core.entry),
+    periods: periods.map((p, i) => {
+      const start = addYmd(core.entry, i * 10, 0, 0);
+      const stemData = getHeavenlyStemByIndex(getHeavenlyStemIndex(p.stem));
+      const branchData = getEarthlyBranchByIndex(getEarthlyBranchIndex(p.branch));
+      const international =
+        start.y - by - (start.m < bm || (start.m === bm && start.d < bd) ? 1 : 0);
+      return {
+        index: i + 1,
+        ganzhi: `${p.stem}${p.branch}`,
+        ganzhiHanja: `${stemData.hanja}${branchData.hanja}`,
+        startDate: ymdToString(start),
+        startAgeInternational: international,
+        startAgeKorean: start.y - by + 1,
+      };
+    }),
+    warnings: koreanStandardTimeWarnings(sajuData.solarBirthDate),
+  };
 }
 
 /** 전통 3일 = 1년: 경과 일(소수 포함)을 3으로 나눈 몫(내림), 0~10세로 제한 */

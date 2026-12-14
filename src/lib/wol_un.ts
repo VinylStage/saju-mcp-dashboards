@@ -107,7 +107,12 @@ const BRANCHES: EarthlyBranch[] = ['자', '축', '인', '묘', '진', '사', '�
 
 function findJieDateTime(year: number, month: number): string {
   const term = JIE_BY_GREGORIAN_MONTH[month - 1]!;
-  const found = getSolarTermsForYear(year).find((t) => t.term === term);
+  // 테이블의 year 라벨은 입춘 기준이라 소한(1월)은 전년 라벨에 있다. 양력 연도(KST)로 직접 찾는다.
+  const found = [year - 1, year, year + 1]
+    .flatMap((y) => getSolarTermsForYear(y))
+    .find(
+      (t) => t.term === term && formatInTimeZone(new Date(t.timestamp), 'Asia/Seoul', 'yyyy') === String(year)
+    );
   if (!found) {
     throw new Error(`${year}년 ${term} 절기 데이터를 찾을 수 없습니다. 지원 범위: 1900-2200년`);
   }
