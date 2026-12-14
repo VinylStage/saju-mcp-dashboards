@@ -7,6 +7,7 @@ import type { CalendarType, Gender } from '../types/index.js';
 import { calculateSaju } from '../lib/saju.js';
 import { analyzeSeUn, getMultipleSeUn } from '../lib/se_un.js';
 import { analyzeWolUn } from '../lib/wol_un.js';
+import { getHourlyScores } from '../lib/fortune.js';
 import { analyzeIljin } from '../lib/iljin_analysis.js';
 import { birthOptionsFromArgs, type BirthOptionArgs } from '../lib/birth_options.js';
 
@@ -105,7 +106,9 @@ export function handleGetFortuneByPeriod(args: GetFortuneByPeriodArgs): string {
       // analyzeIljin은 Date와 SajuData를 받음
       const targetDate = new Date(target.replace(' ', 'T'));
       const ilJin = analyzeIljin(targetDate, sajuData);
-      return JSON.stringify(ilJin);
+      const hourlyScores = getHourlyScores(sajuData, parts[0]!);
+      const currentHour = hourlyScores[Math.floor(((hour + 1) % 24) / 2)];
+      return JSON.stringify({ ...ilJin, currentHour, hourlyScores });
     }
 
     default:

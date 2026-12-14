@@ -2,13 +2,14 @@
  * 운세 분석 로직
  */
 
-import { getTermTransitionOn } from './term_boundary.js';
-import type { SajuData, FortuneAnalysis, FortuneAnalysisType, DailyFortune, WuXing } from '../types/index.js';
+import { getTermTransitionOn, getYearPillarAt, getMonthPillarAt } from './term_boundary.js';
+import { calculateDaeUn } from './dae_un.js';
+import type { SajuData, FortuneAnalysis, FortuneAnalysisType, DailyFortune, WuXing, HeavenlyStem, EarthlyBranch } from '../types/index.js';
 import { WUXING_DATA, analyzeWuXingBalance } from '../data/wuxing.js';
 import { interpretAllTenGods, calculateTenGod } from './ten_gods.js';
 import { interpretBySinSal } from './sin_sal.js';
 import { getDayPillar } from './helpers.js';
-import { HEAVENLY_STEMS, EARTHLY_BRANCHES } from './constants.js';
+import { HEAVENLY_STEMS, EARTHLY_BRANCHES, TIME_RANGES } from './constants.js';
 import { getHeavenlyStemByIndex } from '../data/heavenly_stems.js';
 import { getEarthlyBranchByIndex } from '../data/earthly_branches.js';
 import { analyzeRelationWithSaju } from './iljin_analysis.js';
@@ -640,7 +641,62 @@ const DAILY_WEIGHTS = {
   stem: { yongSin: 10, huiSin: 6, giSin: -8 },
   branch: { yongSin: 6, huiSin: 4, giSin: -5 },
   relation: { 육합: 4, 충: -8, 형: -5, 복음: -3, 삼합: 6, 방합: 4, 삼형: -4, 원진: -3 },
+  layer: { yongSin: 2, huiSin: 1, giSin: -2 },
+  hour: {
+    stem: { yongSin: 4, huiSin: 2, giSin: -3 },
+    branch: { yongSin: 3, huiSin: 2, giSin: -2 },
+    relation: { 육합: 2, 삼합: 2, 방합: 1, 충: -4, 형: -2, 삼형: -2, 원진: -2, 복음: 0 },
+  },
 } as const;
+
+type ElementWeights = { yongSin: number; huiSin: number; giSin: number };
+
+function favorability(sajuData: SajuData) {
+  const yongSin = sajuData.yongSin?.primaryYongSin ?? sajuData.day.stemElement;
+  const huiSin = sajuData.yongSin?.secondaryYongSin;
+  const giSin = new Set<WuXing>(
+    (Object.keys(ELEMENT_DESTROYS) as WuXing[]).filter(
+      (e) => ELEMENT_DESTROYS[e] === yongSin || (huiSin !== undefined && ELEMENT_DESTROYS[e] === huiSin)
+    )
+  );
+  return (el: WuXing, w: ElementWeights): { score: number; role: string } => {
+    if (el === yongSin) return { score: w.yongSin, role: '용신' };
+    if (el === huiSin) return { score: w.huiSin, role: '희신' };
+    if (giSin.has(el)) return { score: w.giSin, role: '기신' };
+    return { score: 0, role: '' };
+  };
+}
+
+const stemElementOf = (stem: HeavenlyStem) => getHeavenlyStemByIndex(HEAVENLY_STEMS.indexOf(stem)).element;
+const branchElementOf = (branch: EarthlyBranch) => getEarthlyBranchByIndex(EARTHLY_BRANCHES.indexOf(branch)).element;
+
+/** 날짜(KST 정오)의 대운·세운·월운 간지와 점수 (Phase 2 B4) */
+function luckLayers(sajuData: SajuData, date: string, items: string[]): DailyFortune['scoreBreakdown']['layers'] {
+  const noon = new Date(`${date}T12:00:00+09:00`);
+  const daeUn = [...calculateDaeUn(sajuData)].reverse().find((p) => p.startDate <= date);
+  const seUn = getYearPillarAt(noon);
+  const wolUn = getMonthPillarAt(noon, seUn);
+  const fav = favorability(sajuData);
+  let total = 0;
+  const layer = (label: string, stem: HeavenlyStem, branch: EarthlyBranch) => {
+    for (const [part, el] of [['천간', stemElementOf(stem)], ['지지', branchElementOf(branch)]] as const) {
+      const r = fav(el, DAILY_WEIGHTS.layer);
+      if (r.score !== 0) {
+        total += r.score;
+        items.push(`${label} ${stem}${branch} ${part} ${el} ${r.role} ${r.score > 0 ? '+' : ''}${r.score}`);
+      }
+    }
+  };
+  if (daeUn) layer('대운', daeUn.stem, daeUn.branch);
+  layer('세운', seUn.stem, seUn.branch);
+  layer('월운', wolUn.stem, wolUn.branch);
+  return {
+    daeUn: daeUn ? `${daeUn.stem}${daeUn.branch}` : null,
+    seUn: `${seUn.stem}${seUn.branch}`,
+    wolUn: `${wolUn.stem}${wolUn.branch}`,
+    total,
+  };
+}
 
 /** 일운 등급 임계값 — 근거: docs/references/scoring.md */
 function gradeOf(overall: number): DailyFortune['grade'] {
@@ -690,7 +746,8 @@ export function getDailyFortune(sajuData: SajuData, date: string): DailyFortune 
     items.push(`${(r.pillars ?? [r.pillar]).join('+')} ${r.natalBranch}-${ilJin.branch} ${r.type} ${w}`);
   }
 
-  const overall = DAILY_WEIGHTS.base + stemElement + branchElement + relations;
+  const layers = luckLayers(sajuData, date, items);
+  const overall = DAILY_WEIGHTS.base + stemElement + branchElement + relations + layers.total;
 
   const tenGod = calculateTenGod(sajuData.day.stem, ilJin.stem);
   const isWealth = tenGod === '편재' || tenGod === '정재';
@@ -729,9 +786,56 @@ export function getDailyFortune(sajuData: SajuData, date: string): DailyFortune 
       stemElement,
       branchElement,
       relations,
+      layers,
       items,
     },
   };
+}
+
+const HOUR_STEM_START: Record<HeavenlyStem, number> = { 갑: 0, 기: 0, 을: 2, 경: 2, 병: 4, 신: 4, 정: 6, 임: 6, 무: 8, 계: 8 };
+
+export interface HourlyScore {
+  branch: EarthlyBranch;
+  range: string;
+  stem: HeavenlyStem;
+  score: number;
+  grade: DailyFortune['grade'];
+  items: string[];
+}
+
+/**
+ * 시간대별 점수 (Phase 2 B5)
+ * 시진 점수 = 그날 overallLuck + 시주 천간·지지 오행(용신/희신/기신) + 시지와 원국 지지 관계
+ */
+export function getHourlyScores(sajuData: SajuData, date: string): HourlyScore[] {
+  const day = getDailyFortune(sajuData, date);
+  const [y, m, d] = date.split('-').map((v) => parseInt(v, 10));
+  const dayStem = getDayPillar(new Date(y!, m! - 1, d!)).stem;
+  const fav = favorability(sajuData);
+  return EARTHLY_BRANCHES.map((branch, i) => {
+    const stem = HEAVENLY_STEMS[(HOUR_STEM_START[dayStem] + i) % 10]!;
+    const items: string[] = [];
+    let score = day.overallLuck;
+    for (const [part, el, w] of [
+      ['시간', stemElementOf(stem), DAILY_WEIGHTS.hour.stem],
+      ['시지', branchElementOf(branch), DAILY_WEIGHTS.hour.branch],
+    ] as const) {
+      const r = fav(el, w);
+      if (r.score !== 0) {
+        score += r.score;
+        items.push(`${part} ${el} ${r.role} ${r.score > 0 ? '+' : ''}${r.score}`);
+      }
+    }
+    for (const r of analyzeRelationWithSaju(stem, branch, sajuData).relations) {
+      const w = DAILY_WEIGHTS.hour.relation[r.type];
+      if (w !== 0) {
+        score += w;
+        items.push(`${(r.pillars ?? [r.pillar]).join('+')} ${r.type} ${w > 0 ? '+' : ''}${w}`);
+      }
+    }
+    const clamped = clampLuck(score);
+    return { branch, range: TIME_RANGES[i]!, stem, score: clamped, grade: gradeOf(clamped), items };
+  });
 }
 
 /**

@@ -10,7 +10,7 @@
 ## 1. 일운 (get_daily_fortune)
 
 ```
-overall = 60 + stemElement + branchElement + relations    (30..100)
+overall = 60 + stemElement + branchElement + relations + layers    (30..100)
 ```
 
 | 항목 | 용신 | 희신 | 기신 |
@@ -22,6 +22,8 @@ overall = 60 + stemElement + branchElement + relations    (30..100)
 - 기신: 용신 또는 희신을 극하는 오행
 - relations: 원국 연·월·일·시지 각각과 육합 +4, 충 -8, 형 -5, 복음 -3, 원진 -3 (누적. 자형 지지는 복음+형 동시 적용)
 - 국(局): 일진 지지가 원국 지지 2개와 삼합 완성 +6, 방합 완성 +4, 寅巳申·丑戌未 삼형 완성 -4 (쌍별 형 -5와 별도 누적). Phase 2 B1, 가중치는 기존 육합·형 크기에 맞춘 설계값이며 통계 검증 없음
+
+- layers (Phase 2 B4): 그날 정오(KST) 기준 대운·세운(입춘 경계)·월운(절입 경계) 간지의 천간·지지 오행마다 용신 +2, 희신 +1, 기신 -2 (최대 ±12). `scoreBreakdown.layers`에 간지와 합계
 
 하위 항목 = overall + 일진 천간 십성 보정 (30..100):
 
@@ -44,6 +46,15 @@ overall = 60 + stemElement + branchElement + relations    (30..100)
 | × | < 52 | -9 이하: 기신 천간 또는 충이 지배 |
 
 임계값은 가중치표에서 유도한 값이며 통계적 검증은 없다. 가중치 변경 시 이 표를 함께 갱신한다.
+
+### 시간대별 점수 (Phase 2 B5, `getHourlyScores`, hour 조회의 `hourlyScores`·`currentHour`)
+
+```
+시진 점수 = 그날 overallLuck + 시주 천간 오행(용신 +4, 희신 +2, 기신 -3) + 시지 오행(+3, +2, -2) + 시지-원국 관계(육합·삼합 +2, 방합 +1, 충 -4, 형·삼형·원진 -2)    (30..100)
+```
+
+- 시간(時干)은 일간 기준 오서둔(五鼠遁). 등급 임계값은 일운과 같다
+- 가중치는 설계값이며 통계 검증 없음
 
 ## 2. 일진 (get_fortune_by_period hour)
 

@@ -146,13 +146,12 @@ describe('B5 get_daily_fortune 점수: 일진·용신·원국 관계 기반 결�
     expect(f.scoreBreakdown.tenGod).toBe('정재');
   });
 
-  test('같은 일진(60일 간격)이면 날짜·월과 무관하게 같은 점수', () => {
+  test('같은 일진(60일 간격)이면 일진 몫(천간·지지·관계)은 같다 (Phase 2 B4 이후 운 층은 별도)', () => {
     const a = getDailyFortune(saju, '2026-11-09');
     const b = getDailyFortune(saju, '2027-01-08');
     expect(b.scoreBreakdown.ilJin).toBe('정해');
-    expect([b.overallLuck, b.wealthLuck, b.careerLuck, b.healthLuck, b.loveLuck]).toEqual([
-      a.overallLuck, a.wealthLuck, a.careerLuck, a.healthLuck, a.loveLuck,
-    ]);
+    const dayPart = (f: typeof a) => [f.scoreBreakdown.stemElement, f.scoreBreakdown.branchElement, f.scoreBreakdown.relations];
+    expect(dayPart(b)).toEqual(dayPart(a));
   });
 
   test('모든 점수는 30~100 정수', () => {
