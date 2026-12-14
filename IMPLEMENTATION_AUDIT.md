@@ -96,3 +96,8 @@
 - 2100년 이후 ΔT 외삽 불확실성(수십 초).
 - 1948~1961, 1987~1988년 출생은 IANA Asia/Seoul 규칙에 의존하며 `warnings`로만 안내.
 - 월주 판정이 보정 없는 표준시로 바뀌어 절입 ±32분 이내 출생자의 월주가 이전 결과와 달라질 수 있음(spec 2.2에 부합).
+
+## 2026-12-14 — Docker 관련 파일 제거 (#33)
+
+- 삭제: Dockerfile, docker-compose.yml, .dockerignore. 사용자 요청. 코드·문서의 다른 참조 없음(grep 확인).
+- 배포 경로는 Railway(NIXPACKS)와 Smithery 설정을 그대로 사용. 위 #31 항목의 Dockerfile 언급은 당시 이력이다.
