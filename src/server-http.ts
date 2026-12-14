@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js';
 import { createMCPServer } from './core/server.js';
+import { resolveDataPath } from './utils/data_path.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -74,12 +75,25 @@ const httpServer = http.createServer(async (req, res) => {
     console.log(`[API] ${req.method} ${req.url}`);
     const urlParts = (req.url || '').split('?');
     const pathPart = urlParts[0] || '';
-    const id = decodeURIComponent(pathPart.split('/')[3] || '');
+    let id = '';
+    try {
+      id = decodeURIComponent(pathPart.split('/')[3] || '');
+    } catch {
+      id = '\0';
+    }
+    const invalidId = () => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: '잘못된 파일 ID입니다. 경로 문자(/, \\, ..) 없이 파일 이름만 지정하세요.' }));
+    };
+    if (id && !resolveDataPath(DATA_DIR, id)) {
+      invalidId();
+      return;
+    }
     
     if (req.method === 'GET') {
       if (id) {
         try {
-          const content = JSON.parse(fs.readFileSync(path.join(DATA_DIR, id), 'utf-8'));
+          const content = JSON.parse(fs.readFileSync(resolveDataPath(DATA_DIR, id)!, 'utf-8'));
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify(content));
         } catch (e: any) {
@@ -111,7 +125,12 @@ const httpServer = http.createServer(async (req, res) => {
         try {
           const data = JSON.parse(body);
           const targetId = id || `${data.meta?.name || 'unknown'}_${Date.now()}.json`;
-          fs.writeFileSync(path.join(DATA_DIR, targetId), JSON.stringify(data, null, 2), 'utf-8');
+          const targetPath = resolveDataPath(DATA_DIR, targetId);
+          if (!targetPath) {
+            invalidId();
+            return;
+          }
+          fs.writeFileSync(targetPath, JSON.stringify(data, null, 2), 'utf-8');
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ success: true, id: targetId }));
         } catch (e: any) {
@@ -124,7 +143,7 @@ const httpServer = http.createServer(async (req, res) => {
 
     if (req.method === 'DELETE' && id) {
       try {
-        fs.unlinkSync(path.join(DATA_DIR, id));
+        fs.unlinkSync(resolveDataPath(DATA_DIR, id)!);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true }));
       } catch (e: any) {

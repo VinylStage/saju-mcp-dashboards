@@ -42,12 +42,6 @@
 - **위험**: 예외적 입력 시 불명확한 에러
 - **해결**: 각 모듈 입력 검증 강화
 
-### [높음] TD-009: `/api/data` 경로 탐색 취약점 (2026-12-14 발견)
-
-- **영향**: `src/server-http.ts`의 `/api/data/<id>`가 `decodeURIComponent(id)`를 검증 없이 `path.join(DATA_DIR, id)`에 사용
-- **위험**: `..%2F`로 `data/` 밖 파일 읽기·쓰기·삭제. 서버가 `0.0.0.0`에 CORS `*`, 인증 없이 열려 있어 같은 네트워크·브라우저의 다른 사이트에서도 호출 가능
-- **해결**: id를 파일명 패턴으로 검증 + `path.resolve` 결과가 `DATA_DIR` 내부인지 확인, 회귀 테스트 추가
-
 ### [중간] TD-010: 커버리지 임계값 미달
 
 - **영향**: `jest.config.js` `coverageThreshold` 70%(4개 지표)인데 실측 28~35%라 `yarn test:coverage`가 항상 실패
@@ -55,6 +49,7 @@
 
 ## 완료된 기술 부채
 
+- 2026-12-14: TD-009 `/api/data` 경로 탐색 차단 (`resolveDataPath`, 회귀 테스트 `tests/data-path.test.ts`) (#39)
 - 2026-12-14: Yarn PnP로 `node_modules`가 삭제되어 Claude Desktop·Docker 실행 불가 → `nodeLinker: node-modules` (#31). Claude Desktop 설치 스크립트 추가 (#36). 미사용 Docker 구성 제거 (#37)
 - 2026-12-14: 절기 테이블을 astronomy-engine 기반 초 단위로 재생성, 절기 경계 판정 `term_boundary.ts`로 일원화 (#28)
 - 2026-12-14: 의존성 최신화 (#27)
