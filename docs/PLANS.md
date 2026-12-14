@@ -1,30 +1,31 @@
 # Execution Plans
 
-> 실행 계획 개요 및 로드맵
+> 실행 계획 개요 (최종 갱신: 2026-12-14)
 
 ## 현재 상태
 
 - **프로젝트 명**: saju-mcp-dashboards
-- **버전**: 0.1.0
+- **패키지 버전**: 0.1.0 (MCP serverInfo 1.1.0, smithery.yaml 1.1.2)
 - **데이터 범위**: 1900-2200 (300년)
-- **주요 기능**: 웹 대시보드 및 MCP 통신 통합
+- **주요 기능**: MCP 도구 7개 + 웹 대시보드 (HTTP 서버에서 MCP SSE 함께 제공)
+
+## 로드맵
+
+진행 중·예정 항목은 루트 [ROADMAP.md](../ROADMAP.md)가 단일 기준이다.
 
 ## 활성 계획
 
 > 상세: [exec-plans/active/](exec-plans/active/)
 
-현재 활성 실행 계획 없음. 새 계획은 `exec-plans/active/` 디렉터리에 추가.
-
-## 향후 목표 (추가 예정)
-- 프론트엔드 추가 고도화 및 반응형 완벽 대응
-- 데이터 저장 로직(파일 시스템) 안정성 확보
-- 추가적인 사주 풀이 로직 고도화 및 DB 구축
+현재 활성 실행 계획 문서 없음. 새 계획은 `exec-plans/active/` 디렉터리에 추가.
 
 ## 완료된 계획
 
 > 상세: [exec-plans/completed/](exec-plans/completed/)
 
-(추적 시작 이전 항목 없음)
+- 2026-11-09: 운세 유지보수 (B1~B5, TD-007) — [2026-11-09-fortune-maintenance.md](exec-plans/completed/2026-11-09-fortune-maintenance.md)
+
+변경별 상세 기록은 루트 [IMPLEMENTATION_AUDIT.md](../IMPLEMENTATION_AUDIT.md).
 
 ## 기술 부채
 

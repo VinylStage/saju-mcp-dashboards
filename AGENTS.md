@@ -5,17 +5,20 @@
 ## Quick Reference
 
 - **언어**: 모든 응답 한국어 (기술 용어는 영문 병기 가능)
-- **기술 스택**: TypeScript (ES2022, strict), Node.js 24+, MCP SDK, Zod, date-fns
-- **빌드**: `npm run build` | **린트**: `npm run lint` | **테스트**: `npm test`
+- **기술 스택**: TypeScript (ES2022, strict), Node.js 24+, Yarn 4 (저장소 내장, `nodeLinker: node-modules`), MCP SDK, Zod, date-fns
+- **빌드**: `yarn build` | **린트**: `yarn lint` | **테스트**: `yarn test`  (yarn이 PATH에 없으면 `node .yarn/releases/yarn-4.17.0.cjs <명령>`)
+- **Claude Desktop 로컬 설치**: `scripts/install.ps1` / `scripts/install.sh` (완료 후 앱 재시작)
 
 ## Core Rules (절대 불변)
 
 1. 사주 파이프라인 10단계 순서 변경/건너뛰기 절대 금지
 2. `eslint-disable`, `@ts-ignore` 사용 절대 금지
-3. 코드 수정 후 반드시 `npm run lint` 실행, 에러 0건 확인
-4. `solar_terms_*.ts`, `lunar_table_*.ts` 데이터 테이블 수동 편집 금지
+3. 코드 수정 후 반드시 `yarn lint` 실행, 에러 0건 확인
+4. `solar_terms_*.ts`, `lunar_table_*.ts` 데이터 테이블 수동 편집 금지 (절기는 `scripts/generate_solar_terms_astro.ts`로 재생성)
 5. 외부 API 의존성 추가 금지 (모든 데이터 로컬 테이블 기반)
 6. 에러 메시지 한국어 + 올바른 형식 안내
+7. 절기 경계(연주·월주·절입일) 판정은 `src/lib/term_boundary.ts`만 사용
+8. Yarn 링커를 PnP로 바꾸지 말 것 (Claude Desktop·Railway가 `node dist/*.js`를 직접 실행)
 
 ## Document Map
 
@@ -43,8 +46,10 @@
 | [docs/product-specs/index.md](docs/product-specs/index.md) | 제품 사양 인덱스 |
 | [docs/PRODUCT_SENSE.md](docs/PRODUCT_SENSE.md) | 제품 감각, 사용자 가치, 도메인 지식 |
 | [docs/PLANS.md](docs/PLANS.md) | 실행 계획 개요, 로드맵 |
-| [docs/FRONTEND.md](docs/FRONTEND.md) | 프론트엔드 해당사항 (MCP 프로토콜 인터페이스) |
+| [docs/FRONTEND.md](docs/FRONTEND.md) | 인터페이스: MCP 프로토콜 + 웹 대시보드, HTTP 엔드포인트 |
 | [docs/exec-plans/tech-debt-tracker.md](docs/exec-plans/tech-debt-tracker.md) | 기술 부채 추적 |
+| [ROADMAP.md](ROADMAP.md) | 진행 중·예정 작업 |
+| [IMPLEMENTATION_AUDIT.md](IMPLEMENTATION_AUDIT.md) | 변경 기록 (무엇을, 왜, 검증, 남은 위험) |
 
 ### Reference & Generated
 | 문서 | 내용 |
@@ -53,7 +58,7 @@
 | [docs/references/development-patterns.md](docs/references/development-patterns.md) | 코딩 패턴, API 사용법 |
 | [docs/references/glossary.md](docs/references/glossary.md) | 사주 용어집 (한/한자/영) |
 | [docs/references/scoring.md](docs/references/scoring.md) | 일운·일진 점수 산식, 등급 임계값 |
-| [docs/references/mcp-test-setup.md](docs/references/mcp-test-setup.md) | Claude Desktop 연동 설정 |
+| [docs/references/mcp-test-setup.md](docs/references/mcp-test-setup.md) | Claude Desktop 연동 설정 (설치 스크립트, OS별 경로, 문제 해결) |
 | [docs/generated/db-schema.md](docs/generated/db-schema.md) | 데이터 스키마 (정적 테이블 구조) |
 
 ## Tool Addition Checklist

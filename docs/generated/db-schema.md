@@ -52,34 +52,35 @@ interface WuXingData {
 ### 절기 (solar_terms_*.ts)
 
 ```typescript
-// 24절기 데이터 (1900-2200, 4개 파일로 분할; astronomy-engine으로 초 단위 생성, 연 라벨은 입춘 기준)
-// solar_terms_1900_2019.ts, solar_terms.ts (2020-2030)
-// solar_terms_2031_2100.ts, solar_terms_2101_2200.ts
-// + solar_terms_complete.ts (통합 조회)
-type SolarTermEntry = {
-  year: number;
-  month: number;
-  day: number;
-  hour?: number;
-  minute?: number;
+// 24절기 데이터 (1900-2200, 4개 테이블, 총 7,224행)
+// solar_terms_1900_2019.ts (2,880), solar_terms_complete.ts (2020-2030, 264)
+// solar_terms_2031_2100.ts (1,680), solar_terms_2101_2200.ts (2,400)
+// solar_terms.ts: 통합 조회 진입점 (getSolarTermsForYear, get*JieSolarTermByInstant 등)
+// 생성: scripts/generate_solar_terms_astro.ts (astronomy-engine), 수동 편집 금지
+interface SolarTermComplete {
+  year: number;              // 입춘 기준 연도 라벨 (소한·대한은 전년 라벨)
   term: SolarTerm;           // 24절기 중 하나
-};
+  datetime: string;          // KST ISO 8601, 초 단위 (예: '2031-01-20T15:48:01+09:00')
+  timestamp: number;         // UTC epoch ms
+  solarLongitude: number;    // 태양 황경 (도)
+}
 ```
 
 ### 음력 (lunar_table_*.ts)
 
 ```typescript
-// 음력 데이터 (1900-2200, 4개 파일로 분할)
-// lunar_table_1900_2019.ts, lunar_table.ts (2020-2030)
+// 음력 데이터 (1900-2200, 4개 테이블)
+// lunar_table_1900_2019.ts, lunar_table_extended.ts (2020-2030)
 // lunar_table_2031_2100.ts, lunar_table_2101_2200.ts
-// + lunar_table_extended.ts (통합)
-type LunarEntry = {
+// lunar_table.ts: 통합 조회 진입점 (solarToLunarLocal, lunarToSolarLocal)
+interface LunarYearEntry {
   year: number;
-  months: number[];          // 각 월의 일수
-  leapMonth: number;         // 윤달 (0이면 없음)
-};
+  leapMonth: number;         // 윤달 월 (0이면 없음)
+  monthDays: number[];       // 각 월(윤달 포함 순서)의 일수
+  totalDays: number;         // 해당 음력년 총 일수
+  solarNewYear: string;      // 음력 1월 1일의 양력 날짜 (YYYY-MM-DD)
+}
 ```
-
 ### 경도 (longitude_table.ts)
 
 ```typescript
@@ -91,11 +92,13 @@ Record<string, number>       // { '서울': 126.978, '부산': 129.075, ... }
 ### 직업 DB (modern_careers.ts)
 
 ```typescript
-// 500+ 직업 데이터
-interface CareerData {
-  name: string;              // 직업명
-  elements: WuXing[];        // 관련 오행
-  category: string;          // 분류
+// MODERN_CAREERS_DB 20개 (+ IT_TECH_CAREERS 15, FINANCE_CAREERS 5 분야별 목록)
+interface CareerInfo {      // 주요 필드 (전체는 src/data/modern_careers.ts)
+  name: string; nameEn?: string; category: CareerCategory;
+  primaryTenGods: TenGod[]; secondaryTenGods?: TenGod[];
+  primaryElements: WuXing[]; secondaryElements?: WuXing[];
+  description: string;
+  // + requiredSkills, modernTrends, remoteWorkPossible, globalOpportunity, recommendationReason
 }
 ```
 
@@ -139,8 +142,8 @@ Record<EarthlyBranch, {
 
 | 데이터 | 범위 | 파일 수 |
 |--------|------|---------|
-| 절기 | 1900-2200 | 5 |
-| 음력 | 1900-2200 | 5 |
+| 절기 | 1900-2200 (7,224행, 초 단위) | 4 + 조회 1 |
+| 음력 | 1900-2200 | 4 + 조회 1 |
 | 경도 | 162개 시군구 | 1 |
-| 직업 | 500+ | 1 |
+| 직업 | 20 (+ 분야별 20) | 1 |
 | 천간/지지/오행 | 고정 | 3 |

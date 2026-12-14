@@ -2,6 +2,36 @@
 
 변경 기록: 무엇을, 왜 바꿨는지, 바꾸지 않은 것, 남은 위험.
 
+## 2026-12-14 — 기술 문서 전반 갱신
+
+### 변경
+- 코드와 대조해 낡은 내용을 고침: Node 18 → 24, npm → yarn(저장소 내장), 직업 DB 500+ → 20개, 절기 분 단위 → 초 단위(astronomy-engine), 대시보드(frontend/)·`/api/data` 누락, 신규 모듈(term_boundary, birth_options, profile, il_ju, installer) 누락, 테스트 3개 → 17 스위트 228개.
+- 레이어 규칙을 실제 import에 맞춤: core → tools(라우팅), core → lib/profile(프로필 주입) 허용으로 명시.
+- 설계 결정 D-004(천문 절기·보정 분리), D-005(node-modules 링커), D-006(설치 스크립트), D-007(Docker 제거) 기록.
+- QUALITY/QUALITY_SCORE: 테스트 항목을 `jest --coverage` 실측(라인 35.3%)으로 재평가. 점수 64.75 → 68.25. 타입·에러·복잡도는 기존 평가 유지.
+- AGENTS.md Core Rules에 7(절기 경계는 term_boundary.ts만), 8(PnP 금지) 추가.
+- 대상: AGENTS.md, ARCHITECTURE.md, README.md, ROADMAP.md, docs/ARCHITECTURE.md, DESIGN.md, FRONTEND.md, PLANS.md, QUALITY.md, QUALITY_SCORE.md, RELIABILITY.md, SECURITY.md, design-docs/(core-beliefs, layer-rules), exec-plans/tech-debt-tracker.md, generated/db-schema.md, product-specs/index.md, references/mcp-test-setup.md.
+
+### 발견 (코드 미수정)
+- TD-009 [높음]: `/api/data/<id>` 경로 탐색. `..%2F`로 `data/` 밖 파일 읽기·쓰기·삭제 가능. 서버는 `0.0.0.0`, CORS `*`, 인증 없음.
+- TD-010: 커버리지 임계값 70% 대비 실측 28~35%로 `yarn test:coverage` 실패.
+
+### 바꾸지 않은 것
+- 도메인 문서(PRODUCT_SENSE, glossary, interpretation-guide, scoring): 코드 변경과 무관.
+- 생성 데이터 파일 헤더 주석(`solar_terms_complete.ts`의 'Meeus' 표기): 데이터 파일 수동 편집 금지 규칙. 생성 스크립트 수정 시 함께 정리.
+- `.omc/plans/`: 과거 작업 기록.
+
+## 2026-12-14 — Docker 구성 제거
+
+### 변경
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore` 삭제.
+
+### 이유
+- 사용하지 않음(소유자 결정). Dockerfile은 PnP 상태에서 `node dist/server-http.js`가 시작하지 못하는 상태로 방치되어 있었다.
+
+### 바꾸지 않은 것
+- `railway.json`(Nixpacks 빌드, Docker 아님), `smithery.yaml`.
+
 ## 2026-12-14 — Claude Desktop 설치 스크립트
 
 ### 변경
@@ -96,8 +126,3 @@
 - 2100년 이후 ΔT 외삽 불확실성(수십 초).
 - 1948~1961, 1987~1988년 출생은 IANA Asia/Seoul 규칙에 의존하며 `warnings`로만 안내.
 - 월주 판정이 보정 없는 표준시로 바뀌어 절입 ±32분 이내 출생자의 월주가 이전 결과와 달라질 수 있음(spec 2.2에 부합).
-
-## 2026-12-14 — Docker 관련 파일 제거 (#33)
-
-- 삭제: Dockerfile, docker-compose.yml, .dockerignore. 사용자 요청. 코드·문서의 다른 참조 없음(grep 확인).
-- 배포 경로는 Railway(NIXPACKS)와 Smithery 설정을 그대로 사용. 위 #31 항목의 Dockerfile 언급은 당시 이력이다.
