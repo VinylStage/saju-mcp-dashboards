@@ -2,6 +2,28 @@
 
 변경 기록: 무엇을, 왜 바꿨는지, 바꾸지 않은 것, 남은 위험.
 
+## 2026-12-14 — Claude Desktop 설치 스크립트
+
+### 변경
+- `scripts/install.ps1`(Windows), `scripts/install.sh`(macOS/Linux): Node 24+ 확인 → `.yarnrc.yml`의 yarnPath로 `install`, `build` → `dist/installer/cli.js` 실행.
+- `src/installer/claude_config.ts`: 설정 파일 후보 경로 탐색, `mcpServers.<name>` 병합(다른 서버·기존 env 유지, 깨진 JSON이면 중단), 백업 파일명, 기본 node 명령.
+- `src/installer/cli.ts`: 백업 후 저장, 변경 없으면 쓰지 않음, 끝에 재시작 경고 출력. 옵션 `--config`, `--name`, `--node`, `--dry-run`.
+
+### 이유
+- 수동 설정과 의존성 변경 후 재빌드 누락으로 로컬 MCP가 깨지는 일을 줄이기 위해.
+- Windows 앱은 설정 위치가 설치 형태마다 다르다(Claude-Data, MSIX Packages, APPDATA). 실제 이 PC는 `%LOCALAPPDATA%\Claude-Data\claude_<id>\`를 쓴다.
+- node 명령: macOS GUI 앱은 셸 PATH를 상속하지 않아 절대 경로, Windows/Linux는 nvm 버전 전환에 견디도록 `node`.
+
+### 바꾸지 않은 것
+- 새 의존성 없음(Node 내장 모듈만). 앱 재시작 자동화는 하지 않음(실행 중 세션 종료 위험).
+
+### 검증
+- 단위 테스트 `tests/claude-config-installer.test.ts`(경로 탐색 3플랫폼, 병합, 백업명, node 명령).
+- Windows: `install.ps1`(Windows PowerShell 5.1) 실제 설정에 실행 → 동일 설정이라 미변경 확인. 임시 설정 파일로 병합·백업 확인. `install.sh`는 Git Bash에서 임시 설정으로 확인.
+
+### 남은 위험
+- macOS·Linux 실기기 미검증(경로 로직은 단위 테스트만). Linux용 공식 Claude Desktop이 없어 경로는 관례(`~/.config/Claude`)를 따름.
+
 ## 2026-12-14 — Yarn 링커를 node-modules로 고정
 
 ### 변경
