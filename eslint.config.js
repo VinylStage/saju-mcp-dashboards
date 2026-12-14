@@ -39,6 +39,8 @@ export default [
       ],
       'no-console': 'off',
       'no-undef': 'off', // TypeScript가 처리함
+      'no-useless-assignment': 'off', // ESLint 10 신규 권장 규칙, 기존 코드 정리 전까지 비활성 (ESLint 9 동작 유지)
+      'preserve-caught-error': 'off', // ESLint 10 신규 권장 규칙, 기존 코드 정리 전까지 비활성 (ESLint 9 동작 유지)
     },
   },
   {

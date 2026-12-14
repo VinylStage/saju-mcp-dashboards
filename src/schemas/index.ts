@@ -25,14 +25,14 @@ export const TimeSchema = z.string().regex(
  * 달력 타입 (양력/음력)
  */
 export const CalendarTypeSchema = z.enum(['solar', 'lunar'], {
-  errorMap: () => ({ message: '달력 타입은 solar 또는 lunar여야 합니다' })
+  message: '달력 타입은 solar 또는 lunar여야 합니다'
 });
 
 /**
  * 성별
  */
 export const GenderSchema = z.enum(['male', 'female'], {
-  errorMap: () => ({ message: '성별은 male 또는 female이어야 합니다' })
+  message: '성별은 male 또는 female이어야 합니다'
 });
 
 /**

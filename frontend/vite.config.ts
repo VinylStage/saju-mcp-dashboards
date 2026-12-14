@@ -4,8 +4,11 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          chartjs: ['chart.js'],
+        manualChunks(id: string) {
+          if (id.includes('node_modules/chart.js')) {
+            return 'chartjs';
+          }
+          return undefined;
         }
       }
     },
