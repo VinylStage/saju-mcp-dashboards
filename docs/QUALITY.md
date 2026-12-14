@@ -100,13 +100,12 @@
 | **타입 안전성** | **A** - TypeScript strict 모드 + 리터럴 타입 적극 활용 |
 | **에러 처리** | **B** - 커스텀 에러 + 한국어 메시지. 일부 경계 조건 방어 부족 |
 | **복잡도** | **C** - saju.ts, fortune.ts 등 대형 모듈 분할 필요 |
-| **보안** | **D** - `/api/data` 경로 탐색 취약점 미해결 (TD-009, [SECURITY.md](SECURITY.md)) |
+| **보안** | **C** - 경로 탐색 차단(TD-009, #39). HTTP 서버는 인증 없음·CORS `*` ([SECURITY.md](SECURITY.md)) |
 
 ## 우선 개선 과제
 
-1. **[높음]** `/api/data` 경로 탐색 차단 (TD-009)
-2. **[높음]** fortune.ts(18%), compatibility.ts(1%), ten_gods.ts(26%) 단위 테스트
-3. **[높음]** fortune.ts (764줄) 모듈 분할
-4. **[중간]** tool-handler.ts의 `unknown` 캐스팅을 Zod parse로 교체
+1. **[높음]** fortune.ts(18%), compatibility.ts(1%), ten_gods.ts(26%) 단위 테스트
+2. **[높음]** fortune.ts (764줄) 모듈 분할
+3. **[중간]** tool-handler.ts의 `unknown` 캐스팅을 Zod parse로 교체
 5. **[중간]** 커버리지 임계값을 실측 수준으로 조정하거나 테스트 보강 (TD-010)
 6. **[낮음]** saju.ts (573줄) 파이프라인 단계별 분리 검토

@@ -2,6 +2,19 @@
 
 변경 기록: 무엇을, 왜 바꿨는지, 바꾸지 않은 것, 남은 위험.
 
+## 2026-12-14 — `/api/data` 경로 탐색 차단 (#39, TD-009)
+
+### 변경
+- `src/utils/data_path.ts` `resolveDataPath(dataDir, id)`: `/`, `\`, NUL, `.`/`..` 포함 시 또는 `data/` 바로 아래가 아니면 null.
+- `src/server-http.ts`: GET/PUT/DELETE의 id와 POST 자동 파일명(`meta.name` 기반)을 검증, 실패 시 400 + 한국어 안내. 잘못된 퍼센트 인코딩도 400.
+
+### 검증
+- `tests/data-path.test.ts` 10건. 전체 238건 통과, lint 에러 0.
+- 실제 서버 기동 후 `..%2F` GET/DELETE → 400, `meta.name: "../../x"` POST → 400, 정상 POST/목록 → 200, 외부 파일 무사 확인.
+
+### 바꾸지 않은 것
+- `0.0.0.0` 바인딩, CORS `*`, 무인증(Railway 배포 경로와 연관, SECURITY.md 개선 과제로 유지).
+
 ## 2026-12-14 — 기술 문서 전반 갱신
 
 ### 변경
