@@ -11,7 +11,7 @@ import { getYearPillarAt, getMonthPillarAt, getMonthIndexAt } from './term_bound
 import { WUXING_DATA } from '../data/wuxing.js';
 import { convertCalendar } from './calendar.js';
 import { getBirthInstantsForSaju } from '../utils/date.js';
-import { resolveBirthCityForSaju } from '../data/longitude_table.js';
+import { resolveBirthCityForSaju, OVERSEAS_CITIES } from '../data/longitude_table.js';
 import { calculateTenGodsDistribution, generateTenGodsList } from './ten_gods.js';
 import { findSinSals, getSinSalInfo } from './sin_sal.js';
 import { analyzeDayMasterStrength } from './day_master_strength.js';
@@ -32,14 +32,19 @@ export function calculateSaju(
   isLeapMonth: boolean,
   gender: Gender,
   birthCity?: string,
-  birthOptions?: BirthOptions
+  birthOptionsArg?: BirthOptions
 ): SajuData {
   const resolvedBirthCity = resolveBirthCityForSaju(birthCity);
+  const overseas = birthCity ? OVERSEAS_CITIES[birthCity.trim()] : undefined;
+  const birthOptions: BirthOptions | undefined = overseas
+    ? { longitude: overseas.longitude, timezone: overseas.timezone, ...birthOptionsArg }
+    : birthOptionsArg;
   const hasOptions =
     birthOptions !== undefined &&
     (birthOptions.longitude !== undefined ||
       birthOptions.timezone !== undefined ||
-      birthOptions.ziHourMode !== undefined);
+      birthOptions.ziHourMode !== undefined ||
+      birthOptions.sinSalBasis !== undefined);
 
   // 캐시 체크
   const cacheKey = generateSajuCacheKey(
@@ -139,7 +144,7 @@ export function calculateSaju(
   sajuData.tenGodsDistribution = calculateTenGodsDistribution(sajuData);
 
   // 신살 계산
-  sajuData.sinSals = findSinSals(sajuData);
+  sajuData.sinSals = findSinSals(sajuData, birthOptions?.sinSalBasis);
 
   // 지지 관계 분석
   const branches = [yearPillar.branch, monthPillar.branch, dayPillar.branch, hourPillar.branch];

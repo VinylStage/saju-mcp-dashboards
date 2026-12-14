@@ -11,16 +11,19 @@ export interface BirthOptionArgs {
   birthTimezone?: string;
   /** 23시대 자시 일주 처리 */
   ziHourMode?: 'same-day' | 'next-day';
+  /** 신살(도화·역마·화개) 기준 지지 */
+  sinSalBasis?: 'year' | 'day' | 'both';
 }
 
 export function birthOptionsFromArgs(args: BirthOptionArgs): BirthOptions | undefined {
-  const { birthLongitude, birthTimezone, ziHourMode } = args;
-  if (birthLongitude === undefined && birthTimezone === undefined && ziHourMode === undefined) {
+  const { birthLongitude, birthTimezone, ziHourMode, sinSalBasis } = args;
+  if (birthLongitude === undefined && birthTimezone === undefined && ziHourMode === undefined && sinSalBasis === undefined) {
     return undefined;
   }
   return {
     ...(birthLongitude !== undefined ? { longitude: birthLongitude } : {}),
     ...(birthTimezone !== undefined ? { timezone: birthTimezone } : {}),
     ...(ziHourMode !== undefined ? { ziHourMode } : {}),
+    ...(sinSalBasis !== undefined ? { sinSalBasis } : {}),
   };
 }
