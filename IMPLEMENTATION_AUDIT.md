@@ -5,6 +5,25 @@
 
 
 
+## 2026-12-18 — Cloudflare Workers 원격 MCP PoC (#49)
+
+### 변경
+- `src/worker.ts`: Workers fetch 핸들러. `POST /mcp`마다 기존 `createMCPServer()` + SDK `WebStandardStreamableHTTPServerTransport`(세션 없음, JSON 응답)를 새로 만든다. 그 외 메서드 405, 그 외 경로 404.
+- `wrangler.json`(`nodejs_compat`, 커스텀 도메인 `saju.sacrumimpietatis.com`, workers.dev 주소 끔), `.gitignore`에 `.wrangler/`.
+- `src/utils/runtime.ts` `isWorkersRuntime()`: Workers는 전역 스코프 타이머를 금지(`Disallowed operation called within global scope`)하므로 `performance_cache`·`api_cache`의 자동 정리 타이머를 Workers에서는 만들지 않음. Node(stdio·HTTP) 동작은 그대로.
+
+### 이유
+- 모닝브리핑 확장 검토(2026-12-18)의 1단계: 무료 플랜(요청당 CPU 10ms)으로 운영 가능한지 확인.
+
+### 검증
+- jest(worker 5건, 타이머 2건 포함), `wrangler dev`(workerd)에서 `tools/list`·`get_daily_fortune` 응답 확인. 업로드 크기 1,975KiB(gzip 357KiB).
+- Node 24 기준 CPU: 첫 호출 9~11ms, 이후 1~3ms. Workers 실측은 배포 후.
+
+### 바꾸지 않은 것 / 남은 위험
+- 새 런타임 의존성 없음(wrangler는 `npx`로 실행). 인증 없음: 계산 도구만 공개.
+- Worker에서는 `manage_settings`를 목록·호출 모두 막음(`createMCPServer({ disabledTools })`). 프로필·해석 설정이 모듈 전역이라 같은 isolate의 다른 사용자 요청에 섞이기 때문. 사용자별 저장은 D1 단계에서.
+- 무료 플랜 CPU 10ms 초과 여부 미확인.
+
 ## 2026-12-14 — 캐시 자동 정리 로그를 stderr로 (#47)
 
 ### 변경
