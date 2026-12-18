@@ -9,7 +9,7 @@
 
 ### 변경
 - `src/worker.ts`: Workers fetch 핸들러. `POST /mcp`마다 기존 `createMCPServer()` + SDK `WebStandardStreamableHTTPServerTransport`(세션 없음, JSON 응답)를 새로 만든다. 그 외 메서드 405, 그 외 경로 404.
-- `wrangler.json`(`nodejs_compat`), `.gitignore`에 `.wrangler/`.
+- `wrangler.json`(`nodejs_compat`, 커스텀 도메인 `saju.sacrumimpietatis.com`, workers.dev 주소 끔), `.gitignore`에 `.wrangler/`.
 - `src/utils/runtime.ts` `isWorkersRuntime()`: Workers는 전역 스코프 타이머를 금지(`Disallowed operation called within global scope`)하므로 `performance_cache`·`api_cache`의 자동 정리 타이머를 Workers에서는 만들지 않음. Node(stdio·HTTP) 동작은 그대로.
 
 ### 이유
