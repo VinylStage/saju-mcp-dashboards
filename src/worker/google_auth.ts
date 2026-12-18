@@ -1,0 +1,150 @@
+/**
+ * Google 로그인 흐름 (#53)
+ * MCP 클라이언트(OAuth) → 동의 화면 → Google(OIDC, PKCE) → 콜백에서 사용자 ID로 권한 부여.
+ * Google에는 openid email 범위만 요청하고, 사용자 ID는 Google `sub`로 만든다.
+ */
+
+import type { AuthRequest, OAuthHelpers } from '@cloudflare/workers-oauth-provider';
+
+export interface GoogleAuthEnv {
+  GOOGLE_CLIENT_ID: string;
+  GOOGLE_CLIENT_SECRET: string;
+}
+
+export interface UserProps {
+  userId: string;
+}
+
+export const SAJU_SCOPE = 'saju';
+const GOOGLE_AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
+const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const CALLBACK_PATH = '/callback';
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function base64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function pkceChallenge(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return base64Url(new Uint8Array(digest));
+}
+
+function decodeJwtPayload(jwt: string): Record<string, unknown> {
+  const part = jwt.split('.')[1];
+  if (!part) throw new Error('Google 응답의 id_token 형식이 올바르지 않습니다.');
+  const binary = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+}
+
+function consentPage(clientName: string, redirectHost: string, handle: string): string {
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>사주 MCP 연결</title>
+<style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:2rem auto;padding:0 1rem;line-height:1.6}button{padding:.6rem 1.2rem;margin-right:.5rem}</style></head>
+<body><h1>사주 MCP 연결</h1>
+<p><strong>${escapeHtml(clientName)}</strong>(${escapeHtml(redirectHost)})이 내 사주 정보에 접근하려고 합니다.</p>
+<ul>
+<li>Google 계정으로 로그인하며, 받는 정보는 계정 식별자와 이메일뿐입니다.</li>
+<li>저장하는 출생 정보는 암호화해 보관하고, 언제든 delete_my_profile로 지울 수 있습니다.</li>
+<li>운세는 참고용이며 판단의 근거가 되지 않습니다.</li>
+</ul>
+<form method="post"><input type="hidden" name="handle" value="${escapeHtml(handle)}">
+<button name="action" value="approve">동의하고 Google로 로그인</button><button name="action" value="deny">거부</button></form>
+</body></html>`;
+}
+
+function withHeaders(response: Response, headers: Headers): Response {
+  headers.forEach((value, key) => response.headers.append(key, value));
+  return response;
+}
+
+export async function handleAuthorize(request: Request, env: GoogleAuthEnv, oauth: OAuthHelpers): Promise<Response> {
+  if (request.method === 'GET') {
+    const authRequest = await oauth.parseAuthRequest(request);
+    const consent = await oauth.describeConsent(authRequest);
+    const { handle, headers } = await oauth.beginConsent(authRequest);
+    return withHeaders(
+      new Response(consentPage(consent.clientName, consent.redirectHost, handle), {
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      }),
+      headers
+    );
+  }
+
+  const form = await request.formData();
+  const handle = String(form.get('handle') ?? '');
+  if (form.get('action') !== 'approve') {
+    const denied = await oauth.denyConsent(request, handle);
+    return withHeaders(new Response(null, { status: 302 }), denied.headers);
+  }
+
+  const approved = await oauth.approveConsent(request, handle, { scope: [SAJU_SCOPE] });
+  const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
+  const upstream = await oauth.beginUpstream(approved.request, { data: { verifier }, headers: approved.headers });
+
+  const google = new URL(GOOGLE_AUTHORIZE_URL);
+  google.searchParams.set('client_id', env.GOOGLE_CLIENT_ID);
+  google.searchParams.set('redirect_uri', new URL(CALLBACK_PATH, request.url).toString());
+  google.searchParams.set('response_type', 'code');
+  google.searchParams.set('scope', 'openid email');
+  google.searchParams.set('state', upstream.state);
+  google.searchParams.set('code_challenge', await pkceChallenge(verifier));
+  google.searchParams.set('code_challenge_method', 'S256');
+  google.searchParams.set('prompt', 'select_account');
+
+  const response = new Response(null, { status: 302, headers: { location: google.toString() } });
+  return withHeaders(response, upstream.headers);
+}
+
+export async function handleCallback(
+  request: Request,
+  env: GoogleAuthEnv,
+  oauth: OAuthHelpers,
+  fetchImpl: FetchLike = fetch
+): Promise<Response> {
+  const code = new URL(request.url).searchParams.get('code');
+  const resumed = await oauth.finishUpstream<{ verifier: string }>(request);
+  if (!code) {
+    return new Response('Google 로그인이 취소되었거나 실패했습니다.', { status: 400 });
+  }
+
+  const tokenResponse = await fetchImpl(GOOGLE_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: new URL(CALLBACK_PATH, request.url).toString(),
+      grant_type: 'authorization_code',
+      code_verifier: resumed.data.verifier,
+    }).toString(),
+  });
+  if (!tokenResponse.ok) {
+    return new Response('Google 토큰 교환에 실패했습니다. 다시 시도하세요.', { status: 502 });
+  }
+
+  const { id_token: idToken } = (await tokenResponse.json()) as { id_token?: string };
+  const claims = decodeJwtPayload(idToken ?? '');
+  if (claims.aud !== env.GOOGLE_CLIENT_ID || typeof claims.sub !== 'string' || !claims.sub) {
+    return new Response('Google 응답을 확인할 수 없습니다.', { status: 502 });
+  }
+
+  const userId = `google-${claims.sub}`;
+  const props: UserProps = { userId };
+  const { redirectTo } = await oauth.completeAuthorization({
+    request: resumed.request as AuthRequest,
+    userId,
+    metadata: {},
+    scope: [SAJU_SCOPE],
+    props,
+  });
+  return withHeaders(new Response(null, { status: 302, headers: { location: redirectTo } }), resumed.headers);
+}

@@ -5,6 +5,31 @@
 
 
 
+## 2026-12-19 — Workers 사용자별 암호화 프로필·Google 로그인·모닝브리핑 (#53)
+
+### 변경
+- `src/worker/crypto.ts`: AES-256-GCM(WebCrypto), 사용자 ID를 AAD로.
+- `src/worker/profile_store.ts`: D1 `profiles` 저장·조회·삭제(원문 없음), `migrations/0001_profiles.sql`.
+- `src/worker/user_tools.ts`: `save_my_profile`, `get_my_profile`, `delete_my_profile`, `get_morning_brief`(서울 기준 오늘, 사용자 맥락 함께 반환).
+- `src/worker/google_auth.ts`: 동의 화면 → Google OIDC(PKCE S256, `openid email`) → `google-<sub>` 사용자로 권한 부여.
+- `src/worker.ts`: `@cloudflare/workers-oauth-provider`(1.4.0 고정)로 `/mcp` 보호, 동적 클라이언트 등록. 보호 자원 주소는 변수 `MCP_RESOURCE_URL`.
+- `src/core/server.ts`: `extraTools` 옵션. `src/lib/profile.ts`: `validateBirthProfile` 분리(동작 같음).
+- `wrangler.json`: D1 `saju-mcp`, KV `saju-mcp-oauth`, 변수. 시크릿 `PROFILE_ENC_KEY` 설정함.
+- jest: ESM 전용 OAuth 패키지 변환, `cloudflare:workers` 대역.
+- 문서: ARCHITECTURE, SECURITY, `docs/references/remote-connector.md`.
+
+### 왜
+- 사용자 요청: 커넥터로 연결해 아침 브리핑에서 사람마다 맞춤 운세. 공용 Worker에서 전역 프로필은 #50에서 막았으므로 사용자별 저장이 필요. 로그인 방식은 사용자 선택(OAuth + Google, 2026-12-19).
+
+### 검증
+- `yarn jest` 305/305, `yarn lint` 오류 0(기존 경고 5), `yarn build` OK. `wrangler dev`: 기동, `/mcp` 무토큰 401, 인가 서버 메타데이터, `/register` 동작. dry-run 업로드 2,232KiB / gzip 414KiB.
+
+### 바꾸지 않은 것 / 남은 위험
+- 배포 안 함: Google 클라이언트 시크릿 등록 전 배포하면 계산 도구도 로그인 없이는 못 씀. 현재 라이브는 #52 버전(인증 없음).
+- 계산 도구 6개는 출생 정보를 직접 받는다(저장 프로필 자동 사용은 `get_morning_brief`만).
+- KV 무료 쓰기 1,000건/일. 키 분실 시 프로필 복구 불가.
+- Google 앱 테스트 상태는 테스트 사용자 100명 한도, 공개 전 Google 검수 필요.
+
 ## 2026-12-18 — Workers 첫 요청 CPU 줄이기 (#51)
 
 ### 변경

@@ -1,7 +1,7 @@
 # ROADMAP
 
 ## 진행 중
-- Cloudflare Workers 원격 MCP PoC (#49): 무상태 `/mcp`, 로그인·저장소 없음. 배포됨(`saju.sacrumimpietatis.com`, 실측 콜드 36ms·웜 3~4ms). 진행: 콜드 CPU 10ms 아래로(#51) → OAuth·D1 프로필 → 모닝브리핑 도구·스킬
+- Cloudflare Workers 원격 MCP PoC (#49): 무상태 `/mcp`, 로그인·저장소 없음. 배포됨(`saju.sacrumimpietatis.com`, 실측 콜드 36ms·웜 3~4ms). 첫 요청 CPU 6~14ms(#52, #51 감시). 진행: Google 로그인·D1 암호화 프로필·모닝브리핑(#53, Google 클라이언트 등록 뒤 배포) → 모닝브리핑 도구·스킬
 - 완료: Phase 1 절기(천문) 기준 대운·세운·월운 정밀화 (#28), 의존성 최신화 (#27), node-modules linker (#31), 설치 스크립트 (#36), Docker 제거 (#34)
 - macOS·Linux에서 설치 스크립트 실기기 검증 필요
 - 완료: 기술 문서 전반 갱신 (#35, #38), `/api/data` 경로 탐색 차단 (TD-009, #39)

@@ -100,8 +100,9 @@ solar_terms_*.ts (생성물, UTC instant + KST 표기, 초 단위)
 | `date-fns` / `date-fns-tz` | 날짜 처리 + 타임존 |
 | `astronomy-engine` (dev) | 절기 테이블 생성 스크립트 전용, 런타임 미사용 |
 | `zod` | 입력 스키마 검증 |
+| `@cloudflare/workers-oauth-provider` | Workers 배포 전용 OAuth 서버(토큰 발급·검증, 동의 화면 보조) |
 
-외부 API 의존성: **없음** (모든 데이터 로컬 테이블 기반, 1900-2200)
+외부 API 의존성: **없음** (사주 계산 데이터는 모두 로컬 테이블, 1900-2200). 예외: Workers 배포의 로그인만 Google OIDC를 호출하며 계산에는 쓰지 않는다.
 
 ## Deployment
 
@@ -109,5 +110,6 @@ solar_terms_*.ts (생성물, UTC instant + KST 표기, 초 단위)
 - **로컬 대시보드**: `yarn start:all` (백엔드·프론트엔드 빌드 후 HTTP 서버)
 - **Railway**: HTTP/SSE transport (Nixpacks, `node dist/server-http.js`)
 - **Smithery**: `smithery.ts` 통합
+- **Cloudflare Workers(원격 MCP)**: `src/worker.ts`, `saju.sacrumimpietatis.com/mcp`. 무상태 Streamable HTTP(JSON 응답). Google 로그인(OAuth, `src/worker/google_auth.ts`) 뒤 사용자 ID별 도구(`src/worker/user_tools.ts`: 프로필 저장·조회·삭제, `get_morning_brief`). 프로필은 AES-256-GCM(`src/worker/crypto.ts`, 사용자 ID를 AAD로)으로 암호화해 D1 `profiles`에 둔다. OAuth 토큰은 KV(`OAUTH_KV`). 전역 상태를 바꾸는 `manage_settings`는 막는다. 설정·배포 절차: [docs/references/remote-connector.md](docs/references/remote-connector.md)
 - **빌드**: TypeScript -> ES2022 (`dist/`), Yarn 4(저장소 내장) + `nodeLinker: node-modules`, Node.js 24+
 - Docker 구성은 2026-12-14 제거

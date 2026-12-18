@@ -14,8 +14,20 @@ import {
   isJSONRPCRequest,
   isJSONRPCResultResponse,
 } from '@modelcontextprotocol/sdk/types.js';
-import { createMCPServer } from './core/server.js';
+import { OAuthProvider } from '@cloudflare/workers-oauth-provider';
+import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
+import { createMCPServer, type ExtraTool } from './core/server.js';
 import { handleGetDailyFortune } from './tools/get_daily_fortune.js';
+import { handleAuthorize, handleCallback, SAJU_SCOPE, type GoogleAuthEnv, type UserProps } from './worker/google_auth.js';
+import type { D1Like } from './worker/profile_store.js';
+import { createUserTools } from './worker/user_tools.js';
+
+export interface Env extends GoogleAuthEnv {
+  DB: D1Like;
+  PROFILE_ENC_KEY: string;
+  MCP_RESOURCE_URL: string;
+  OAUTH_PROVIDER: OAuthHelpers;
+}
 
 const MCP_PATH = '/mcp';
 
@@ -70,14 +82,14 @@ export function warmUp(): void {
 
 warmUp();
 
-async function handleMcp(request: Request): Promise<Response> {
+async function handleMcp(request: Request, extraTools: ExtraTool[]): Promise<Response> {
   if (request.method !== 'POST') {
     return new Response('허용되지 않는 메서드입니다. POST /mcp 를 사용하세요.', {
       status: 405,
       headers: { allow: 'POST' },
     });
   }
-  const server = createMCPServer({ disabledTools: DISABLED_TOOLS });
+  const server = createMCPServer({ disabledTools: DISABLED_TOOLS, extraTools });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
@@ -86,12 +98,54 @@ async function handleMcp(request: Request): Promise<Response> {
   return transport.handleRequest(request);
 }
 
-export default {
-  async fetch(request: Request): Promise<Response> {
-    const { pathname } = new URL(request.url);
-    if (pathname === MCP_PATH) {
-      return handleMcp(request);
+/**
+ * 로그인한 요청만 들어온다(OAuthProvider가 토큰 검증 후 ctx.props에 사용자 ID를 넣음).
+ */
+export const mcpApiHandler = {
+  async fetch(request: Request, env: Env, ctx: { props?: UserProps }): Promise<Response> {
+    const userId = ctx.props?.userId;
+    if (!userId) {
+      return new Response('인증 정보가 없습니다.', { status: 401 });
     }
+    return handleMcp(request, createUserTools({ db: env.DB, keyBase64: env.PROFILE_ENC_KEY, userId }));
+  },
+};
+
+export const authHandler = {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/authorize') return handleAuthorize(request, env, env.OAUTH_PROVIDER);
+    if (pathname === '/callback') return handleCallback(request, env, env.OAUTH_PROVIDER);
     return new Response('찾을 수 없습니다. MCP 엔드포인트는 POST /mcp 입니다.', { status: 404 });
   },
 };
+
+let provider: OAuthProvider | null = null;
+
+/**
+ * 보호 자원 주소(MCP_RESOURCE_URL)가 환경 변수라서 첫 요청 때 한 번 만든다.
+ */
+function getProvider(env: Env): OAuthProvider {
+  provider ??= new OAuthProvider({
+    apiRoute: MCP_PATH,
+    apiHandler: mcpApiHandler as never,
+    defaultHandler: authHandler as never,
+    authorizeEndpoint: '/authorize',
+    tokenEndpoint: '/token',
+    clientRegistrationEndpoint: '/register',
+    scopesSupported: [SAJU_SCOPE],
+    resourceMetadata: { resource: env.MCP_RESOURCE_URL, resource_name: '사주 MCP' },
+  });
+  return provider;
+}
+
+export default {
+  fetch(request: Request, env: Env, ctx: ExecutionContextLike): Promise<Response> {
+    return getProvider(env).fetch(request, env as never, ctx as never);
+  },
+};
+
+interface ExecutionContextLike {
+  waitUntil(promise: Promise<unknown>): void;
+  passThroughOnException(): void;
+}

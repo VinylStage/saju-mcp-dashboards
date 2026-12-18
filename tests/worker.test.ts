@@ -1,7 +1,33 @@
 /**
  * Cloudflare Workers 진입점 (#49): 무상태 Streamable HTTP MCP
  */
-import worker, { warmUp } from '../src/worker.js';
+import worker, { authHandler, mcpApiHandler, warmUp, type Env } from '../src/worker.js';
+import { generateKeyBase64 } from '../src/worker/crypto.js';
+import { createTestD1 } from './worker/d1-sqlite.js';
+
+function fakeKv() {
+  const m = new Map<string, string>();
+  return {
+    get: async (k: string, type?: string) => {
+      const v = m.get(k);
+      if (v === undefined) return null;
+      return type === 'json' || (typeof type === 'object' && (type as { type?: string })?.type === 'json') ? JSON.parse(v) : v;
+    },
+    put: async (k: string, v: string) => void m.set(k, v),
+    delete: async (k: string) => void m.delete(k),
+    list: async () => ({ keys: [...m.keys()].map((name) => ({ name })), list_complete: true, cursor: '' }),
+  };
+}
+
+const ENV = {
+  DB: createTestD1(),
+  PROFILE_ENC_KEY: generateKeyBase64(),
+  MCP_RESOURCE_URL: 'https://example.com/mcp',
+  GOOGLE_CLIENT_ID: 'cid',
+  GOOGLE_CLIENT_SECRET: 'sec',
+  OAUTH_KV: fakeKv(),
+} as unknown as Env;
+const CTX = { props: { userId: 'google-1' } };
 
 const HEADERS = {
   'content-type': 'application/json',
@@ -9,12 +35,14 @@ const HEADERS = {
 };
 
 async function rpc(method: string, params: unknown = {}, id = 1): Promise<Response> {
-  return worker.fetch(
+  return mcpApiHandler.fetch(
     new Request('https://example.com/mcp', {
       method: 'POST',
       headers: HEADERS,
       body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
-    })
+    }),
+    ENV,
+    CTX
   );
 }
 
@@ -30,7 +58,7 @@ describe('worker fetch', () => {
     expect(body.result.serverInfo.name).toBe('saju-mcp');
   });
 
-  test('tools/list: 공유 isolate 전역 상태를 바꾸는 manage_settings 제외 6개', async () => {
+  test('tools/list: manage_settings 제외 계산 도구 6개 + 사용자 도구 4개', async () => {
     const res = await rpc('tools/list');
     expect(res.status).toBe(200);
     const body = (await res.json()) as { result: { tools: { name: string }[] } };
@@ -38,7 +66,10 @@ describe('worker fetch', () => {
       expect.arrayContaining(['analyze_saju', 'get_daily_fortune', 'get_fortune_by_period'])
     );
     expect(body.result.tools.map((t) => t.name)).not.toContain('manage_settings');
-    expect(body.result.tools).toHaveLength(6);
+    expect(body.result.tools.map((t) => t.name)).toEqual(
+      expect.arrayContaining(['save_my_profile', 'get_morning_brief'])
+    );
+    expect(body.result.tools).toHaveLength(10);
   });
 
   test('tools/call get_daily_fortune 계산 결과', async () => {
@@ -71,14 +102,51 @@ describe('worker fetch', () => {
     expect(body.result.isError).toBe(true);
   });
 
-  test('/mcp 외 경로는 404', async () => {
-    const res = await worker.fetch(new Request('https://example.com/other'));
-    expect(res.status).toBe(404);
+  test('저장한 프로필로 모닝브리핑 (사용자별 D1)', async () => {
+    await rpc('tools/call', {
+      name: 'save_my_profile',
+      arguments: { birthDate: '1990-03-15', birthTime: '08:20', gender: 'female' },
+    });
+    const res = await rpc('tools/call', { name: 'get_morning_brief', arguments: { date: '2026-12-18' } });
+    const body = (await res.json()) as { result: { content: { text: string }[]; isError?: boolean } };
+    expect(body.result.isError).toBeFalsy();
+    expect(JSON.parse(body.result.content[0]!.text).fortune.date).toBe('2026-12-18');
+  });
+
+  test('사용자 정보가 없으면 401', async () => {
+    const res = await mcpApiHandler.fetch(new Request('https://example.com/mcp', { method: 'POST' }), ENV, {});
+    expect(res.status).toBe(401);
   });
 
   test('/mcp GET 은 405', async () => {
-    const res = await worker.fetch(new Request('https://example.com/mcp', { method: 'GET' }));
+    const res = await mcpApiHandler.fetch(new Request('https://example.com/mcp', { method: 'GET' }), ENV, CTX);
     expect(res.status).toBe(405);
+  });
+
+  test('인증 화면 외 경로는 404', async () => {
+    const res = await authHandler.fetch(new Request('https://example.com/other'), ENV);
+    expect(res.status).toBe(404);
+  });
+});
+
+describe('OAuth 보호 (#53)', () => {
+  const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+
+  test('토큰 없는 /mcp 요청은 401과 보호 자원 메타데이터 안내', async () => {
+    const res = await worker.fetch(
+      new Request('https://example.com/mcp', { method: 'POST', headers: HEADERS, body: '{}' }),
+      ENV,
+      ctx
+    );
+    expect(res.status).toBe(401);
+    expect(res.headers.get('www-authenticate')).toContain('resource_metadata');
+  });
+
+  test('보호 자원 메타데이터에 MCP 주소', async () => {
+    const res = await worker.fetch(new Request('https://example.com/.well-known/oauth-protected-resource/mcp'), ENV, ctx);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { resource: string };
+    expect(body.resource).toBe('https://example.com/mcp');
   });
 });
 
