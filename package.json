@@ -54,6 +54,7 @@
   },
   "homepage": "https://github.com/VinylStage/saju-mcp-dashboards#readme",
   "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@smithery/sdk": "^4.3.0",
     "date-fns": "^4.4.0",

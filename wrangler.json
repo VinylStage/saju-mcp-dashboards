@@ -15,5 +15,22 @@
       "pattern": "saju.sacrumimpietatis.com",
       "custom_domain": true
     }
+  ],
+  "vars": {
+    "MCP_RESOURCE_URL": "https://saju.sacrumimpietatis.com/mcp"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "1ba124d7e26540d18ccc9a6d2f830478"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "saju-mcp",
+      "database_id": "bdd0aa4a-a72b-4bc3-bc34-1c972d6bde76",
+      "migrations_dir": "migrations"
+    }
   ]
 }

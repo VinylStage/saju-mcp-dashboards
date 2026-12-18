@@ -11,6 +11,7 @@ import {
   ListToolsRequestSchema,
   type CallToolRequest,
   type ListToolsRequest,
+  type Tool,
 } from '@modelcontextprotocol/sdk/types.js';
 
 import { TOOL_DEFINITIONS, AVAILABLE_TOOLS, getToolSchema } from './tool-definitions.js';
@@ -31,13 +32,23 @@ export interface ServerOptions {
    * 노출하지 않을 도구 이름 (목록에서 빼고 호출도 거부)
    */
   disabledTools?: string[];
+
+  /**
+   * 배포 환경별로 더하는 도구 (예: Workers의 사용자 프로필 도구)
+   */
+  extraTools?: ExtraTool[];
+}
+
+export interface ExtraTool {
+  definition: Tool;
+  handle(args: unknown): Promise<string>;
 }
 
 /**
  * MCP 서버 인스턴스 생성
  */
 export function createMCPServer(options: ServerOptions = {}): Server {
-  const { lazyLoadSchemas = false, disabledTools = [] } = options;
+  const { lazyLoadSchemas = false, disabledTools = [], extraTools = [] } = options;
   const isEnabled = (name: string): boolean => !disabledTools.includes(name);
   const server = new Server(
     {
@@ -56,10 +67,12 @@ export function createMCPServer(options: ServerOptions = {}): Server {
     if (lazyLoadSchemas) {
       // 지연 로딩: 요청 시 스키마 생성
       const tools = AVAILABLE_TOOLS.filter(isEnabled).map((name) => getToolSchema(name)!);
-      return { tools };
+      return { tools: [...tools, ...extraTools.map((t) => t.definition)] };
     } else {
       // 즉시 로딩: 미리 생성된 스키마 사용
-      return { tools: TOOL_DEFINITIONS.filter((tool) => isEnabled(tool.name)) };
+      return {
+        tools: [...TOOL_DEFINITIONS.filter((tool) => isEnabled(tool.name)), ...extraTools.map((t) => t.definition)],
+      };
     }
   });
 
@@ -69,7 +82,10 @@ export function createMCPServer(options: ServerOptions = {}): Server {
       if (!isEnabled(request.params.name)) {
         throw new Error(`이 서버에서 사용할 수 없는 도구입니다: ${request.params.name}`);
       }
-      const result = await handleToolCall(request.params.name, request.params.arguments);
+      const extra = extraTools.find((t) => t.definition.name === request.params.name);
+      const result = extra
+        ? await extra.handle(request.params.arguments)
+        : await handleToolCall(request.params.name, request.params.arguments);
       return {
         content: [
           {

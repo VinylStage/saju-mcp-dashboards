@@ -1,0 +1,94 @@
+import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
+import { handleAuthorize, handleCallback } from '../../src/worker/google_auth.js';
+
+const ENV = { GOOGLE_CLIENT_ID: 'cid.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'secret' };
+const AUTH_REQUEST = { clientId: 'c1', redirectUri: 'https://claude.ai/cb', scope: ['saju'], state: 's', responseType: 'code' };
+
+function fakeOAuth(overrides: Partial<Record<keyof OAuthHelpers, unknown>> = {}) {
+  const calls: Record<string, unknown[]> = {};
+  const rec = (name: string, value: unknown) => (...args: unknown[]) => {
+    calls[name] = args;
+    return Promise.resolve(value);
+  };
+  const helpers = {
+    parseAuthRequest: rec('parseAuthRequest', AUTH_REQUEST),
+    describeConsent: rec('describeConsent', { clientName: '<b>Claude</b>', redirectHost: 'claude.ai' }),
+    beginConsent: rec('beginConsent', { handle: 'h1', headers: new Headers({ 'set-cookie': 'c=1' }) }),
+    approveConsent: rec('approveConsent', { request: AUTH_REQUEST, headers: new Headers() }),
+    denyConsent: rec('denyConsent', { redirectTo: 'https://claude.ai/cb?error=access_denied', headers: new Headers({ location: 'https://claude.ai/cb?error=access_denied' }) }),
+    beginUpstream: rec('beginUpstream', { state: 'up-state', headers: new Headers({ 'set-cookie': 'b=1' }) }),
+    finishUpstream: rec('finishUpstream', { request: AUTH_REQUEST, data: { verifier: 'v' }, headers: new Headers() }),
+    completeAuthorization: rec('completeAuthorization', { redirectTo: 'https://claude.ai/cb?code=x' }),
+    ...overrides,
+  } as unknown as OAuthHelpers;
+  return { helpers, calls };
+}
+
+function form(fields: Record<string, string>): Request {
+  return new Request('https://saju.example/authorize', { method: 'POST', body: new URLSearchParams(fields) });
+}
+
+function idToken(claims: Record<string, unknown>): string {
+  const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  return `${enc({ alg: 'RS256' })}.${enc(claims)}.sig`;
+}
+
+describe('Google 로그인 (#53)', () => {
+  test('GET /authorize: 동의 화면, 클라이언트 이름 이스케이프, 쿠키 헤더 전달', async () => {
+    const { helpers } = fakeOAuth();
+    const res = await handleAuthorize(new Request('https://saju.example/authorize?x=1'), ENV, helpers);
+    const html = await res.text();
+    expect(html).toContain('&#60;b&#62;Claude');
+    expect(html).not.toContain('<b>Claude');
+    expect(html).toContain('value="h1"');
+    expect(res.headers.get('set-cookie')).toContain('c=1');
+  });
+
+  test('동의 → Google로 PKCE 리디렉션, 범위는 openid email', async () => {
+    const { helpers, calls } = fakeOAuth();
+    const res = await handleAuthorize(form({ handle: 'h1', action: 'approve' }), ENV, helpers);
+    expect(res.status).toBe(302);
+    const loc = new URL(res.headers.get('location')!);
+    expect(loc.origin).toBe('https://accounts.google.com');
+    expect(loc.searchParams.get('scope')).toBe('openid email');
+    expect(loc.searchParams.get('state')).toBe('up-state');
+    expect(loc.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(loc.searchParams.get('redirect_uri')).toBe('https://saju.example/callback');
+    expect((calls.beginUpstream?.[1] as { data: { verifier: string } }).data.verifier.length).toBeGreaterThan(20);
+  });
+
+  test('거부 → denyConsent 리디렉션', async () => {
+    const { helpers } = fakeOAuth();
+    const res = await handleAuthorize(form({ handle: 'h1', action: 'deny' }), ENV, helpers);
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toContain('error=access_denied');
+  });
+
+  test('콜백: 코드 교환 후 google-<sub> 사용자로 권한 부여', async () => {
+    const { helpers, calls } = fakeOAuth();
+    const fetchImpl = async (_url: string, init?: RequestInit) => {
+      const body = new URLSearchParams(String(init?.body));
+      expect(body.get('code_verifier')).toBe('v');
+      return new Response(JSON.stringify({ id_token: idToken({ aud: ENV.GOOGLE_CLIENT_ID, sub: '123' }) }));
+    };
+    const res = await handleCallback(new Request('https://saju.example/callback?code=abc&state=up-state'), ENV, helpers, fetchImpl);
+    expect(res.headers.get('location')).toBe('https://claude.ai/cb?code=x');
+    const opts = calls.completeAuthorization?.[0] as { userId: string; props: { userId: string } };
+    expect(opts.userId).toBe('google-123');
+    expect(opts.props.userId).toBe('google-123');
+  });
+
+  test('콜백: 다른 클라이언트용 id_token은 거부', async () => {
+    const { helpers, calls } = fakeOAuth();
+    const fetchImpl = async () => new Response(JSON.stringify({ id_token: idToken({ aud: 'other', sub: '1' }) }));
+    const res = await handleCallback(new Request('https://saju.example/callback?code=abc'), ENV, helpers, fetchImpl);
+    expect(res.status).toBe(502);
+    expect(calls.completeAuthorization).toBeUndefined();
+  });
+
+  test('콜백: 토큰 교환 실패는 502', async () => {
+    const { helpers } = fakeOAuth();
+    const res = await handleCallback(new Request('https://saju.example/callback?code=abc'), ENV, helpers, async () => new Response('x', { status: 400 }));
+    expect(res.status).toBe(502);
+  });
+});

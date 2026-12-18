@@ -41,6 +41,7 @@
 
 - MCP 도구 경로(stdio/SSE): 개인정보를 파일시스템, DB, 외부 서비스에 저장하지 않음
 - 웹 대시보드 경로: 사용자가 저장한 분석을 서버의 `data/` 디렉터리에 JSON 파일로 저장 (`.gitignore` 대상)
+- Workers 원격 MCP 경로(#53): 로그인한 사용자의 출생 정보만 D1 `profiles`에 저장. AES-256-GCM, 키는 Worker 시크릿 `PROFILE_ENC_KEY`(32바이트, 저장소·채팅에 원문 없음), 사용자 ID(`google-<sub>`)를 AAD로 묶어 다른 행으로 옮기면 복호화 실패. 사용자는 `delete_my_profile`로 지운다. 키를 잃으면 기존 프로필은 복구 불가(재저장 필요)
 - 로그에 개인정보를 기록하지 않음
 - 외부 API로 개인정보를 전송하지 않음
 
@@ -55,7 +56,7 @@
 
 ### 외부 통신
 
-- 외부 API 호출: **없음**
+- 외부 API 호출: **없음** (예외: Workers 배포의 Google 로그인 토큰 교환 `oauth2.googleapis.com`, 범위 `openid email`, PKCE S256. id_token은 TLS로 Google에서 직접 받고 `aud`를 클라이언트 ID와 대조)
 - 외부 데이터 수신: **없음**
 - 모든 데이터 로컬 테이블 기반
 
@@ -77,6 +78,7 @@
 | `@smithery/sdk` | 저 | 배포 통합 |
 | `date-fns` / `date-fns-tz` | 저 | 널리 사용되는 날짜 라이브러리 |
 | `zod` | 저 | 검증 라이브러리 |
+| `@cloudflare/workers-oauth-provider` | 저 | Cloudflare 공식, Workers 배포에서만 사용, 버전 고정 1.4.0 |
 
 ### 권장 사항
 

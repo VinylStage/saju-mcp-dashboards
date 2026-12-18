@@ -5,12 +5,21 @@ export default {
   extensionsToTreatAsEsm: ['.ts'],
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
+    '^cloudflare:workers$': '<rootDir>/tests/stubs/cloudflare-workers.ts',
   },
+  transformIgnorePatterns: ['/node_modules/(?!@cloudflare/workers-oauth-provider/)'],
   transform: {
     '^.+\\.ts$': [
       'ts-jest',
       {
         useESM: true,
+      },
+    ],
+    '^.+/@cloudflare/workers-oauth-provider/.+\\.js$': [
+      'ts-jest',
+      {
+        useESM: true,
+        tsconfig: { allowJs: true },
       },
     ],
   },

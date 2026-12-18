@@ -21,7 +21,10 @@ export interface BirthProfile {
 
 let current: BirthProfile | null = null;
 
-export function setProfile(profile: BirthProfile): BirthProfile {
+/**
+ * 프로필 필수 값 검증. 잘못되면 한국어 오류를 던진다.
+ */
+export function validateBirthProfile(profile: BirthProfile): void {
   if (!profile || !isValidDate(profile.birthDate)) {
     throw new Error(`유효하지 않은 birthDate입니다: ${profile?.birthDate}. YYYY-MM-DD 형식을 사용하세요.`);
   }
@@ -31,6 +34,10 @@ export function setProfile(profile: BirthProfile): BirthProfile {
   if (profile.gender !== 'male' && profile.gender !== 'female') {
     throw new Error(`유효하지 않은 gender입니다: ${profile.gender}. male 또는 female을 사용하세요.`);
   }
+}
+
+export function setProfile(profile: BirthProfile): BirthProfile {
+  validateBirthProfile(profile);
   current = { ...profile };
   return current;
 }
