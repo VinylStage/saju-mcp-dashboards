@@ -5,6 +5,21 @@
 
 
 
+## 2026-12-18 — Workers 첫 요청 CPU 줄이기 (#51)
+
+### 변경
+- `src/worker.ts` `warmUp()`: 전역 스코프에서 서버 생성, 요청 경로 스키마(JSON-RPC·initialize·tools/list·tools/call·결과) 검증, `get_daily_fortune` 계산을 한 번 실행.
+
+### 왜
+- 배포 실측(version 86981c07) cpuTime 콜드 36ms, 웜 3~4ms. 무료 플랜 요청당 10ms를 콜드가 넘음. 전역 스코프는 시작 한도(1초)만 받고 요청 CPU에 들어가지 않음(Cloudflare limits 문서).
+
+### 검증
+- `yarn jest` 275/275, `yarn lint` 오류 0, `yarn build` OK. `wrangler dev` 시작·응답 정상.
+- Node 번들 첫 요청 CPU: 16~22ms → 9~12ms(첫 운세 호출 9~11ms → 6~8ms). Workers 실측은 재배포 후.
+
+### 바꾸지 않은 것 / 남은 위험
+- 실제 요청 처리 전체를 미리 돌리는 방식은 Workers가 전역 스코프의 비동기 입출력·난수를 금지해서 불가(`wrangler dev`로 확인). 트랜스포트 내부 경로는 여전히 첫 요청에서 컴파일.
+
 ## 2026-12-18 — Cloudflare Workers 원격 MCP PoC (#49)
 
 ### 변경

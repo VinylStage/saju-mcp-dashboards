@@ -1,7 +1,7 @@
 /**
  * Cloudflare Workers 진입점 (#49): 무상태 Streamable HTTP MCP
  */
-import worker from '../src/worker.js';
+import worker, { warmUp } from '../src/worker.js';
 
 const HEADERS = {
   'content-type': 'application/json',
@@ -79,5 +79,17 @@ describe('worker fetch', () => {
   test('/mcp GET 은 405', async () => {
     const res = await worker.fetch(new Request('https://example.com/mcp', { method: 'GET' }));
     expect(res.status).toBe(405);
+  });
+});
+
+describe('warmUp (#51)', () => {
+  test('전역 스코프에서 돌 수 있게 동기로 끝나고 입출력을 쓰지 않는다', () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    const timerSpy = jest.spyOn(globalThis, 'setTimeout');
+    expect(warmUp()).toBeUndefined();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(timerSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+    timerSpy.mockRestore();
   });
 });
