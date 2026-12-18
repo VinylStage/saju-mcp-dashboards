@@ -3,6 +3,8 @@
  * 음양력 변환 결과를 메모리에 캐싱하여 API 호출 최소화
  */
 
+import { isWorkersRuntime } from '../utils/runtime.js';
+
 /**
  * 음양력 변환 결과 타입
  */
@@ -250,4 +252,6 @@ export function stopCacheCleanup(): void {
 }
 
 // 자동 시작
-startCacheCleanup();
+if (!isWorkersRuntime()) {
+  startCacheCleanup();
+}

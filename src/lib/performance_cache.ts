@@ -3,6 +3,8 @@
  * LRU 캐시 기반 계산 결과 캐싱으로 성능 향상
  */
 
+import { isWorkersRuntime } from '../utils/runtime.js';
+
 export interface CacheEntry<T> {
   value: T;
   timestamp: number;
@@ -167,7 +169,7 @@ export function generateYongSinCacheKey(sajuKey: string): string {
 /**
  * 자동 캐시 정리 (1시간마다)
  */
-if (typeof setInterval !== 'undefined') {
+if (typeof setInterval !== 'undefined' && !isWorkersRuntime()) {
   setInterval(
     () => {
       const sajuCleaned = sajuCache.cleanup();

@@ -1,0 +1,70 @@
+/**
+ * Cloudflare Workers 진입점 (#49): 무상태 Streamable HTTP MCP
+ */
+import worker from '../src/worker.js';
+
+const HEADERS = {
+  'content-type': 'application/json',
+  accept: 'application/json, text/event-stream',
+};
+
+async function rpc(method: string, params: unknown = {}, id = 1): Promise<Response> {
+  return worker.fetch(
+    new Request('https://example.com/mcp', {
+      method: 'POST',
+      headers: HEADERS,
+      body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
+    })
+  );
+}
+
+describe('worker fetch', () => {
+  test('initialize 응답에 serverInfo', async () => {
+    const res = await rpc('initialize', {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '0' },
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { result: { serverInfo: { name: string } } };
+    expect(body.result.serverInfo.name).toBe('saju-mcp');
+  });
+
+  test('tools/list 에 기존 도구 7개', async () => {
+    const res = await rpc('tools/list');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { result: { tools: { name: string }[] } };
+    expect(body.result.tools.map((t) => t.name)).toEqual(
+      expect.arrayContaining(['analyze_saju', 'get_daily_fortune', 'get_fortune_by_period'])
+    );
+    expect(body.result.tools).toHaveLength(7);
+  });
+
+  test('tools/call get_daily_fortune 계산 결과', async () => {
+    const res = await rpc('tools/call', {
+      name: 'get_daily_fortune',
+      arguments: {
+        birthDate: '1990-03-15',
+        birthTime: '08:20',
+        calendar: 'solar',
+        gender: 'female',
+        birthCity: '서울',
+        targetDate: '2026-12-18',
+      },
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { result: { content: { text: string }[]; isError?: boolean } };
+    expect(body.result.isError).toBeFalsy();
+    expect(body.result.content[0]!.text).toContain('2026-12-18');
+  });
+
+  test('/mcp 외 경로는 404', async () => {
+    const res = await worker.fetch(new Request('https://example.com/other'));
+    expect(res.status).toBe(404);
+  });
+
+  test('/mcp GET 은 405', async () => {
+    const res = await worker.fetch(new Request('https://example.com/mcp', { method: 'GET' }));
+    expect(res.status).toBe(405);
+  });
+});
