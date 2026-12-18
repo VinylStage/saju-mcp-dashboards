@@ -8,6 +8,11 @@ import { createMCPServer } from './core/server.js';
 
 const MCP_PATH = '/mcp';
 
+/**
+ * isolate 안 요청들이 모듈 전역 상태(프로필·해석 설정)를 공유하므로, 그 상태를 바꾸는 도구는 막는다.
+ */
+const DISABLED_TOOLS = ['manage_settings'];
+
 async function handleMcp(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
     return new Response('허용되지 않는 메서드입니다. POST /mcp 를 사용하세요.', {
@@ -15,7 +20,7 @@ async function handleMcp(request: Request): Promise<Response> {
       headers: { allow: 'POST' },
     });
   }
-  const server = createMCPServer();
+  const server = createMCPServer({ disabledTools: DISABLED_TOOLS });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

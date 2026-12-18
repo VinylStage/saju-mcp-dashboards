@@ -20,7 +20,8 @@
 - Node 24 기준 CPU: 첫 호출 9~11ms, 이후 1~3ms. Workers 실측은 배포 후.
 
 ### 바꾸지 않은 것 / 남은 위험
-- 새 런타임 의존성 없음(wrangler는 `npx`로 실행). 인증 없음: 계산 도구만 공개되며 프로필(`manage_settings`)은 요청마다 사라진다.
+- 새 런타임 의존성 없음(wrangler는 `npx`로 실행). 인증 없음: 계산 도구만 공개.
+- Worker에서는 `manage_settings`를 목록·호출 모두 막음(`createMCPServer({ disabledTools })`). 프로필·해석 설정이 모듈 전역이라 같은 isolate의 다른 사용자 요청에 섞이기 때문. 사용자별 저장은 D1 단계에서.
 - 무료 플랜 CPU 10ms 초과 여부 미확인.
 
 ## 2026-12-14 — 캐시 자동 정리 로그를 stderr로 (#47)

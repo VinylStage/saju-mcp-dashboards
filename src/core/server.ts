@@ -26,13 +26,19 @@ export interface ServerOptions {
    * - true: Tool Discovery 요청 시에만 스키마 로드
    */
   lazyLoadSchemas?: boolean;
+
+  /**
+   * 노출하지 않을 도구 이름 (목록에서 빼고 호출도 거부)
+   */
+  disabledTools?: string[];
 }
 
 /**
  * MCP 서버 인스턴스 생성
  */
 export function createMCPServer(options: ServerOptions = {}): Server {
-  const { lazyLoadSchemas = false } = options;
+  const { lazyLoadSchemas = false, disabledTools = [] } = options;
+  const isEnabled = (name: string): boolean => !disabledTools.includes(name);
   const server = new Server(
     {
       name: 'saju-mcp',
@@ -49,17 +55,20 @@ export function createMCPServer(options: ServerOptions = {}): Server {
   server.setRequestHandler(ListToolsRequestSchema, async (_request: ListToolsRequest) => {
     if (lazyLoadSchemas) {
       // 지연 로딩: 요청 시 스키마 생성
-      const tools = AVAILABLE_TOOLS.map((name) => getToolSchema(name)!);
+      const tools = AVAILABLE_TOOLS.filter(isEnabled).map((name) => getToolSchema(name)!);
       return { tools };
     } else {
       // 즉시 로딩: 미리 생성된 스키마 사용
-      return { tools: TOOL_DEFINITIONS };
+      return { tools: TOOL_DEFINITIONS.filter((tool) => isEnabled(tool.name)) };
     }
   });
 
   // 도구 호출 핸들러 등록
   server.setRequestHandler(CallToolRequestSchema, async (request: CallToolRequest) => {
     try {
+      if (!isEnabled(request.params.name)) {
+        throw new Error(`이 서버에서 사용할 수 없는 도구입니다: ${request.params.name}`);
+      }
       const result = await handleToolCall(request.params.name, request.params.arguments);
       return {
         content: [
