@@ -5,6 +5,26 @@
 
 
 
+## 2026-12-20 — release-please 버전 관리·패치노트 (#55)
+
+### 변경
+- `release-please-config.json`, `.release-please-manifest.json`, `.github/workflows/release-please.yml`: main 푸시마다 릴리스 PR 갱신, 병합하면 태그·GitHub Release·`CHANGELOG.md`.
+- 버전 하나로 통일: `package.json`·MCP serverInfo(`src/core/server.ts`, `x-release-please-version` 표시)·`smithery.yaml`을 1.1.2로.
+- `bootstrap-sha` 35f9064: 첫 릴리스 PR이 Worker 작업(#50, #52, #54)부터 모음.
+- `PATCH_NOTES.md`: 사용자용 버전별 노트(한국어·영어). `tests/version.test.ts`: 버전 불일치·노트 누락이면 실패.
+- AGENTS.md/CLAUDE.md에 릴리스 절차.
+
+### 왜
+- 사용자 요청(2026-12-20): 공개 오픈소스라 버전 관리를 제대로. 세 곳의 버전(0.1.0, 1.1.0, 1.1.2)이 서로 달랐고 태그·릴리스가 없었음.
+- 기준 1.1.2: 이미 내보낸 가장 높은 번호라 버전이 뒤로 가지 않음.
+
+### 검증
+- `tests/version.test.ts` 먼저 실패 확인 뒤 통과. 전체 jest·lint·build는 PR 본문에.
+
+### 남은 위험
+- 저장소 설정 "Allow GitHub Actions to create and approve pull requests"가 꺼져 있으면 릴리스 PR이 안 생김(이 세션에서 Actions 설정 조회 불가). 병합 뒤 실행 결과로 확인.
+- Worker 배포 버전과 릴리스 태그 연결은 아직 없음(배포는 수동).
+
 ## 2026-12-19 — Workers 사용자별 암호화 프로필·Google 로그인·모닝브리핑 (#53)
 
 ### 변경

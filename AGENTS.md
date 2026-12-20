@@ -20,6 +20,16 @@
 7. 절기 경계(연주·월주·절입일) 판정은 `src/lib/term_boundary.ts`만 사용
 8. Yarn 링커를 PnP로 바꾸지 말 것 (Claude Desktop·Railway가 `node dist/*.js`를 직접 실행)
 
+## Versioning & Releases
+
+- 버전은 `release-please`가 conventional commit으로 정한다: `fix` → patch, `feat` → minor, `!`(breaking) → major. 버전·`CHANGELOG.md`를 손으로 고치지 말 것.
+- 버전 하나: `package.json`, MCP serverInfo(`src/core/server.ts`의 `x-release-please-version` 줄), `smithery.yaml`. `tests/version.test.ts`가 어긋나면 실패.
+- 사용자가 할 일이 생기는 변경(도구 이름·인자, 환경 변수, 저장 형식, 원격 커넥터 주소·로그인)은 `!`로 표시하고 커밋 본문에 할 일을 적는다.
+- 릴리스 PR 병합 전: 그 버전의 `PATCH_NOTES.md` 항목을 작은 `docs(patch-notes)` PR로 먼저 넣는다.
+  - `## X.Y.Z` 아래 한국어 블록·영어 블록 각각 짧은 제목 + 2~6줄. 분류 순서: 새 기능 / New, 개선 / Improvements, 버그 수정 / Bug fixes, 보안 / Security, 알려진 이슈 / Known issues. PR 번호 링크.
+  - 쓰는 사람 기준(한국어는 해요체): 무엇이 보이는지, 업데이트 뒤 무엇을 해야 하는지. 내부 이름·이모지 금지. 한국어·영어는 직역하지 말고 따로 쓴다.
+- 릴리스 PR 병합 = 태그·GitHub Release 발행. 발행 뒤 Release 본문 맨 위에 패치노트 항목을 붙인다.
+
 ## Document Map
 
 ### Architecture & Design
@@ -50,6 +60,7 @@
 | [docs/exec-plans/tech-debt-tracker.md](docs/exec-plans/tech-debt-tracker.md) | 기술 부채 추적 |
 | [ROADMAP.md](ROADMAP.md) | 진행 중·예정 작업 |
 | [IMPLEMENTATION_AUDIT.md](IMPLEMENTATION_AUDIT.md) | 변경 기록 (무엇을, 왜, 검증, 남은 위험) |
+| [PATCH_NOTES.md](PATCH_NOTES.md) | 사용자용 버전별 패치노트 (한국어·영어) |
 
 ### Reference & Generated
 | 문서 | 내용 |

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "include-component-in-tag": false,
+  "bootstrap-sha": "35f90648513380bd91bb91e857c0a49547b6b8bb",
+  "packages": {
+    ".": {
+      "package-name": "saju-mcp-dashboards",
+      "extra-files": [
+        "src/core/server.ts",
+        { "type": "yaml", "path": "smithery.yaml", "jsonpath": "$.version" }
+      ]
+    }
+  }
+}
