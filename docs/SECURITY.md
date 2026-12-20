@@ -42,7 +42,7 @@
 - MCP 도구 경로(stdio/SSE): 개인정보를 파일시스템, DB, 외부 서비스에 저장하지 않음
 - 웹 대시보드 경로: 사용자가 저장한 분석을 서버의 `data/` 디렉터리에 JSON 파일로 저장 (`.gitignore` 대상)
 - Workers 원격 MCP 경로(#53): 로그인한 사용자의 출생 정보만 D1 `profiles`에 저장. AES-256-GCM, 키는 Worker 시크릿 `PROFILE_ENC_KEY`(32바이트, 저장소·채팅에 원문 없음), 사용자 ID(`google-<sub>`)를 AAD로 묶어 다른 행으로 옮기면 복호화 실패. 사용자는 `delete_my_profile`로 지운다(동의 기록 포함, D1 Time Travel에는 최대 30일 잔존). 키를 잃으면 기존 프로필은 복구 불가(재저장 필요)
-- 처리방침 동의(#65): 동의 화면에서 처리방침·만 14세 확인 필수, D1 `consents`에 사용자·버전·시각 기록. 처리방침은 `/privacy`, 내용 변경 시 `POLICY_VERSION` 올림. `/mcp`는 현재 버전 동의 기록이 없으면 403(동의 전 발급 토큰·버전 변경 뒤 토큰 차단, #68). 다른 사람에게 서버를 열 때의 의무는 `docs/references/self-hosting.md` 9항
+- 처리방침 동의(#65): 동의 화면에서 처리방침·만 14세 확인 필수, D1 `consents`에 사용자·버전·시각 기록. 처리방침은 `/privacy`, 내용 변경 시 `POLICY_VERSION` 올림. 현재 버전 동의 기록이 없으면 `delete_my_profile` 외 도구 호출 거부(동의 전 발급 토큰·버전 변경 뒤 토큰, #68·#70). 동의 화면은 수집·이용, 국외 이전(별도 동의), 만 14세를 각각 필수로 받음. http 요청은 https로 301(#70). 다른 사람에게 서버를 열 때의 의무는 `docs/references/self-hosting.md` 9항
 - 로그에 개인정보를 기록하지 않음
 - 외부 API로 개인정보를 전송하지 않음
 

@@ -11,7 +11,7 @@ const ENV = {
   PRIVACY_CONTACT: 'ops@example.com',
   DB: createTestD1(),
 };
-const AGREE = { privacy: 'yes', age14: 'yes' };
+const AGREE = { privacy: 'yes', transfer: 'yes', age14: 'yes' };
 const AUTH_REQUEST = { clientId: 'c1', redirectUri: 'https://claude.ai/cb', scope: ['saju'], state: 's', responseType: 'code' };
 
 function fakeOAuth(overrides: Partial<Record<keyof OAuthHelpers, unknown>> = {}) {
@@ -172,7 +172,21 @@ describe('Google 로그인 (#53)', () => {
       expect(html).toMatch(/name="age14"[^>]*required/);
     });
 
-    test.each([[{ privacy: 'yes' }], [{ age14: 'yes' }], [{}]])('동의 없이 승인하면 400, Google로 안 보냄 %j', async (agree) => {
+    test('국외 이전 동의는 별도 필수 체크 (#70)', async () => {
+      const { helpers } = fakeOAuth();
+      const html = await (await handleAuthorize(new Request('https://saju.example/authorize?x=1'), ENV, helpers)).text();
+      expect(html).toMatch(/name="transfer"[^>]*required/);
+      expect(html).toContain('국외 이전');
+    });
+
+    test('본문 없는 POST /authorize 는 500 대신 400 (#70)', async () => {
+      const { helpers, calls } = fakeOAuth();
+      const res = await handleAuthorize(new Request('https://saju.example/authorize', { method: 'POST' }), ENV, helpers);
+      expect(res.status).toBe(400);
+      expect(calls.approveConsent).toBeUndefined();
+    });
+
+    test.each([[{ privacy: 'yes', age14: 'yes' }], [{ privacy: 'yes', transfer: 'yes' }], [{ transfer: 'yes', age14: 'yes' }], [{}]])('동의 없이 승인하면 400, Google로 안 보냄 %j', async (agree) => {
       const { helpers, calls } = fakeOAuth();
       const res = await handleAuthorize(form({ handle: 'h1', action: 'approve', ...agree }), ENV, helpers);
       expect(res.status).toBe(400);

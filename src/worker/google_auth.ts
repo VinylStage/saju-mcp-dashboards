@@ -67,7 +67,8 @@ function consentPage(clientName: string, redirectHost: string, handle: string): 
 <li>운세는 참고용이며 판단의 근거가 되지 않습니다.</li>
 </ul>
 <form method="post"><input type="hidden" name="handle" value="${escapeHtml(handle)}">
-<p><label><input type="checkbox" name="privacy" value="yes" required> <a href="/privacy" target="_blank" rel="noopener">개인정보 처리방침</a>(수집 항목, 국외 이전 포함)에 동의합니다. (필수)</label><br>
+<p><label><input type="checkbox" name="privacy" value="yes" required> <a href="/privacy" target="_blank" rel="noopener">개인정보 처리방침</a>에 따른 개인정보 수집·이용에 동의합니다. (필수)</label><br>
+<label><input type="checkbox" name="transfer" value="yes" required> 개인정보 국외 이전(Cloudflare·Google, 미국 등, <a href="/privacy" target="_blank" rel="noopener">처리방침</a> 4항)에 동의합니다. (필수)</label><br>
 <label><input type="checkbox" name="age14" value="yes" required> 만 14세 이상입니다. (필수)</label></p>
 <button name="action" value="approve">동의하고 Google로 로그인</button><button name="action" value="deny">거부</button></form>
 </body></html>`;
@@ -111,7 +112,12 @@ export async function handleAuthorize(request: Request, env: GoogleAuthEnv, oaut
     );
   }
 
-  const form = await request.formData();
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return new Response(INVALID_REQUEST_MESSAGE, { status: 400, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
   const handle = String(form.get('handle') ?? '');
   if (form.get('action') !== 'approve') {
     const denied = await readOAuthRequest(() => oauth.denyConsent(request, handle));
@@ -119,8 +125,8 @@ export async function handleAuthorize(request: Request, env: GoogleAuthEnv, oaut
     return withHeaders(new Response(null, { status: 302 }), denied.headers);
   }
 
-  if (form.get('privacy') !== 'yes' || form.get('age14') !== 'yes') {
-    return new Response('개인정보 처리방침 동의와 만 14세 이상 확인이 모두 필요합니다. 뒤로 가서 두 항목에 체크하세요.', {
+  if (form.get('privacy') !== 'yes' || form.get('transfer') !== 'yes' || form.get('age14') !== 'yes') {
+    return new Response('개인정보 수집·이용 동의, 국외 이전 동의, 만 14세 이상 확인이 모두 필요합니다. 뒤로 가서 세 항목에 체크하세요.', {
       status: 400,
       headers: { 'content-type': 'text/plain; charset=utf-8' },
     });
