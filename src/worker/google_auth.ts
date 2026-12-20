@@ -5,10 +5,21 @@
  */
 
 import type { AuthRequest, OAuthHelpers } from '@cloudflare/workers-oauth-provider';
+import { recordConsent } from './consent_store.js';
+import { POLICY_VERSION } from './privacy_policy.js';
+import type { D1Like } from './profile_store.js';
 
 export interface GoogleAuthEnv {
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
+  PRIVACY_OPERATOR: string;
+  PRIVACY_CONTACT: string;
+  DB: D1Like;
+}
+
+interface UpstreamData {
+  verifier: string;
+  policyVersion: string;
 }
 
 export interface UserProps {
@@ -51,11 +62,13 @@ function consentPage(clientName: string, redirectHost: string, handle: string): 
 <body><h1>사주 MCP 연결</h1>
 <p><strong>${escapeHtml(clientName)}</strong>(${escapeHtml(redirectHost)})이 내 사주 정보에 접근하려고 합니다.</p>
 <ul>
-<li>Google 계정으로 로그인하며, 받는 정보는 계정 식별자와 이메일뿐입니다.</li>
-<li>저장하는 출생 정보는 암호화해 보관하고, 언제든 delete_my_profile로 지울 수 있습니다.</li>
+<li>Google 계정으로 로그인합니다. 저장하는 것은 계정 식별자뿐이고 이메일은 저장하지 않습니다.</li>
+<li>입력한 출생 정보는 암호화해 미국(Cloudflare)에 보관하고, 언제든 delete_my_profile로 지울 수 있습니다.</li>
 <li>운세는 참고용이며 판단의 근거가 되지 않습니다.</li>
 </ul>
 <form method="post"><input type="hidden" name="handle" value="${escapeHtml(handle)}">
+<p><label><input type="checkbox" name="privacy" value="yes" required> <a href="/privacy" target="_blank" rel="noopener">개인정보 처리방침</a>(수집 항목, 국외 이전 포함)에 동의합니다. (필수)</label><br>
+<label><input type="checkbox" name="age14" value="yes" required> 만 14세 이상입니다. (필수)</label></p>
 <button name="action" value="approve">동의하고 Google로 로그인</button><button name="action" value="deny">거부</button></form>
 </body></html>`;
 }
@@ -106,8 +119,18 @@ export async function handleAuthorize(request: Request, env: GoogleAuthEnv, oaut
     return withHeaders(new Response(null, { status: 302 }), denied.headers);
   }
 
-  if (!env.GOOGLE_CLIENT_ID?.trim() || !env.GOOGLE_CLIENT_SECRET?.trim()) {
-    console.error('google sign-in misconfigured: GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is empty');
+  if (form.get('privacy') !== 'yes' || form.get('age14') !== 'yes') {
+    return new Response('개인정보 처리방침 동의와 만 14세 이상 확인이 모두 필요합니다. 뒤로 가서 두 항목에 체크하세요.', {
+      status: 400,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+
+  const missing = (
+    ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'PRIVACY_OPERATOR', 'PRIVACY_CONTACT'] as const
+  ).filter((name) => !env[name]?.trim());
+  if (missing.length > 0) {
+    console.error('sign-in misconfigured, empty:', missing.join(', '));
     return new Response('서버 설정 오류로 Google 로그인을 시작할 수 없습니다. 관리자에게 알려 주세요.', {
       status: 500,
       headers: { 'content-type': 'text/plain; charset=utf-8' },
@@ -117,7 +140,8 @@ export async function handleAuthorize(request: Request, env: GoogleAuthEnv, oaut
   const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
   const upstream = await readOAuthRequest(async () => {
     const approved = await oauth.approveConsent(request, handle, { scope: [SAJU_SCOPE] });
-    return oauth.beginUpstream(approved.request, { data: { verifier }, headers: approved.headers });
+    const data: UpstreamData = { verifier, policyVersion: POLICY_VERSION };
+    return oauth.beginUpstream(approved.request, { data, headers: approved.headers });
   });
   if (upstream instanceof Response) return upstream;
 
@@ -142,8 +166,14 @@ export async function handleCallback(
   fetchImpl: FetchLike = fetch
 ): Promise<Response> {
   const code = new URL(request.url).searchParams.get('code');
-  const resumed = await readOAuthRequest(() => oauth.finishUpstream<{ verifier: string }>(request));
+  const resumed = await readOAuthRequest(() => oauth.finishUpstream<UpstreamData>(request));
   if (resumed instanceof Response) return resumed;
+  if (resumed.data.policyVersion !== POLICY_VERSION) {
+    return new Response('개인정보 처리방침이 바뀌었습니다. Claude에서 커넥터를 다시 연결해 새 처리방침에 동의하세요.', {
+      status: 400,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
   if (!code) {
     return new Response('Google 로그인이 취소되었거나 실패했습니다.', { status: 400 });
   }
@@ -178,6 +208,7 @@ export async function handleCallback(
   }
 
   const userId = `google-${claims.sub}`;
+  await recordConsent(env.DB, userId, resumed.data.policyVersion);
   const props: UserProps = { userId };
   const { redirectTo } = await oauth.completeAuthorization({
     request: resumed.request as AuthRequest,

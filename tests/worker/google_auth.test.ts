@@ -1,7 +1,17 @@
 import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { handleAuthorize, handleCallback } from '../../src/worker/google_auth.js';
+import { hasConsent } from '../../src/worker/consent_store.js';
+import { POLICY_VERSION } from '../../src/worker/privacy_policy.js';
+import { createTestD1 } from './d1-sqlite.js';
 
-const ENV = { GOOGLE_CLIENT_ID: 'cid.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'secret' };
+const ENV = {
+  GOOGLE_CLIENT_ID: 'cid.apps.googleusercontent.com',
+  GOOGLE_CLIENT_SECRET: 'secret',
+  PRIVACY_OPERATOR: '운영자',
+  PRIVACY_CONTACT: 'ops@example.com',
+  DB: createTestD1(),
+};
+const AGREE = { privacy: 'yes', age14: 'yes' };
 const AUTH_REQUEST = { clientId: 'c1', redirectUri: 'https://claude.ai/cb', scope: ['saju'], state: 's', responseType: 'code' };
 
 function fakeOAuth(overrides: Partial<Record<keyof OAuthHelpers, unknown>> = {}) {
@@ -17,7 +27,7 @@ function fakeOAuth(overrides: Partial<Record<keyof OAuthHelpers, unknown>> = {})
     approveConsent: rec('approveConsent', { request: AUTH_REQUEST, headers: new Headers() }),
     denyConsent: rec('denyConsent', { redirectTo: 'https://claude.ai/cb?error=access_denied', headers: new Headers({ location: 'https://claude.ai/cb?error=access_denied' }) }),
     beginUpstream: rec('beginUpstream', { state: 'up-state', headers: new Headers({ 'set-cookie': 'b=1' }) }),
-    finishUpstream: rec('finishUpstream', { request: AUTH_REQUEST, data: { verifier: 'v' }, headers: new Headers() }),
+    finishUpstream: rec('finishUpstream', { request: AUTH_REQUEST, data: { verifier: 'v', policyVersion: POLICY_VERSION }, headers: new Headers() }),
     completeAuthorization: rec('completeAuthorization', { redirectTo: 'https://claude.ai/cb?code=x' }),
     ...overrides,
   } as unknown as OAuthHelpers;
@@ -46,7 +56,7 @@ describe('Google 로그인 (#53)', () => {
 
   test('동의 → Google로 PKCE 리디렉션, 범위는 openid email', async () => {
     const { helpers, calls } = fakeOAuth();
-    const res = await handleAuthorize(form({ handle: 'h1', action: 'approve' }), ENV, helpers);
+    const res = await handleAuthorize(form({ handle: 'h1', action: 'approve', ...AGREE }), ENV, helpers);
     expect(res.status).toBe(302);
     const loc = new URL(res.headers.get('location')!);
     expect(loc.origin).toBe('https://accounts.google.com');
@@ -111,7 +121,7 @@ describe('Google 로그인 (#53)', () => {
   ])('%s가 비어 있으면 Google로 보내지 않고 500 안내', async (_name, env) => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const { helpers, calls } = fakeOAuth();
-    const res = await handleAuthorize(form({ handle: 'h1', action: 'approve' }), env, helpers);
+    const res = await handleAuthorize(form({ handle: 'h1', action: 'approve', ...AGREE }), env, helpers);
     expect(res.status).toBe(500);
     expect(await res.text()).toContain('서버 설정');
     expect(calls.approveConsent).toBeUndefined();
@@ -137,7 +147,7 @@ describe('Google 로그인 (#53)', () => {
 
     test('POST /authorize: 동의 확인 실패는 400', async () => {
       const { helpers } = fakeOAuth({ approveConsent: reject() });
-      const res = await handleAuthorize(form({ handle: 'bad', action: 'approve' }), ENV, helpers);
+      const res = await handleAuthorize(form({ handle: 'bad', action: 'approve', ...AGREE }), ENV, helpers);
       expect(res.status).toBe(400);
     });
 
@@ -151,6 +161,55 @@ describe('Google 로그인 (#53)', () => {
       expect(res.status).toBe(400);
       expect(await res.text()).toContain('다시 연결');
       expect(fetched).toBe(false);
+    });
+  });
+  describe('처리방침 동의 (#65)', () => {
+    test('동의 화면에 처리방침 링크와 필수 체크 2개', async () => {
+      const { helpers } = fakeOAuth();
+      const html = await (await handleAuthorize(new Request('https://saju.example/authorize?x=1'), ENV, helpers)).text();
+      expect(html).toContain('href="/privacy"');
+      expect(html).toMatch(/name="privacy"[^>]*required/);
+      expect(html).toMatch(/name="age14"[^>]*required/);
+    });
+
+    test.each([[{ privacy: 'yes' }], [{ age14: 'yes' }], [{}]])('동의 없이 승인하면 400, Google로 안 보냄 %j', async (agree) => {
+      const { helpers, calls } = fakeOAuth();
+      const res = await handleAuthorize(form({ handle: 'h1', action: 'approve', ...agree }), ENV, helpers);
+      expect(res.status).toBe(400);
+      expect(await res.text()).toContain('동의');
+      expect(calls.approveConsent).toBeUndefined();
+    });
+
+    test('승인 시 처리방침 버전을 upstream에 실어 보냄', async () => {
+      const { helpers, calls } = fakeOAuth();
+      await handleAuthorize(form({ handle: 'h1', action: 'approve', ...AGREE }), ENV, helpers);
+      expect((calls.beginUpstream?.[1] as { data: { policyVersion: string } }).data.policyVersion).toBe(POLICY_VERSION);
+    });
+
+    test('운영자 정보가 없으면 로그인 시작 안 함', async () => {
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const { helpers, calls } = fakeOAuth();
+      const res = await handleAuthorize(form({ handle: 'h1', action: 'approve', ...AGREE }), { ...ENV, PRIVACY_CONTACT: '' }, helpers);
+      expect(res.status).toBe(500);
+      expect(calls.approveConsent).toBeUndefined();
+      errorSpy.mockRestore();
+    });
+
+    test('콜백 성공 시 동의 기록 저장', async () => {
+      const db = createTestD1();
+      const { helpers } = fakeOAuth();
+      const fetchImpl = async () => new Response(JSON.stringify({ id_token: idToken({ aud: ENV.GOOGLE_CLIENT_ID, sub: '77' }) }));
+      await handleCallback(new Request('https://saju.example/callback?code=abc&state=s'), { ...ENV, DB: db }, helpers, fetchImpl);
+      expect(await hasConsent(db, 'google-77', POLICY_VERSION)).toBe(true);
+    });
+
+    test('콜백: 동의 버전이 현재와 다르면 400', async () => {
+      const { helpers, calls } = fakeOAuth({
+        finishUpstream: () => Promise.resolve({ request: AUTH_REQUEST, data: { verifier: 'v', policyVersion: 'old' }, headers: new Headers() }),
+      });
+      const res = await handleCallback(new Request('https://saju.example/callback?code=abc'), ENV, helpers, async () => new Response('{}'));
+      expect(res.status).toBe(400);
+      expect(calls.completeAuthorization).toBeUndefined();
     });
   });
 });

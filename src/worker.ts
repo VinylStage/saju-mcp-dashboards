@@ -19,11 +19,10 @@ import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { createMCPServer, type ExtraTool } from './core/server.js';
 import { handleGetDailyFortune } from './tools/get_daily_fortune.js';
 import { handleAuthorize, handleCallback, SAJU_SCOPE, type GoogleAuthEnv, type UserProps } from './worker/google_auth.js';
-import type { D1Like } from './worker/profile_store.js';
 import { createUserTools } from './worker/user_tools.js';
+import { renderPrivacyPolicy } from './worker/privacy_policy.js';
 
 export interface Env extends GoogleAuthEnv {
-  DB: D1Like;
   PROFILE_ENC_KEY: string;
   MCP_RESOURCE_URL: string;
   OAUTH_PROVIDER: OAuthHelpers;
@@ -116,6 +115,11 @@ export const authHandler = {
     const { pathname } = new URL(request.url);
     if (pathname === '/authorize') return handleAuthorize(request, env, env.OAUTH_PROVIDER);
     if (pathname === '/callback') return handleCallback(request, env, env.OAUTH_PROVIDER);
+    if (pathname === '/privacy') {
+      return new Response(renderPrivacyPolicy({ operator: env.PRIVACY_OPERATOR ?? '', contact: env.PRIVACY_CONTACT ?? '' }), {
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      });
+    }
     return new Response('찾을 수 없습니다. MCP 엔드포인트는 POST /mcp 입니다.', { status: 404 });
   },
 };

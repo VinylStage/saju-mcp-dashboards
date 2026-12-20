@@ -70,11 +70,15 @@ sh scripts/install.sh
 
 ### 원격 MCP(Cloudflare Workers)로 쓰기
 
-설치 없이 Claude 커스텀 커넥터로 연결하는 원격 버전도 있습니다. Google 로그인 뒤 내 출생 정보를 암호화해 저장하고, 아침 브리핑용 `get_morning_brief`를 씁니다.
+설치 없이 Claude 커스텀 커넥터로 연결하는 원격 버전입니다. Google 로그인 뒤 내 출생 정보를 암호화해 저장하고, 아침 브리핑용 `get_morning_brief`를 씁니다.
 
-- 설정·배포·연결 절차: [docs/references/remote-connector.md](docs/references/remote-connector.md)
-- 직접 배포하려면 `wrangler.json`의 도메인(`routes`, `MCP_RESOURCE_URL`)과 KV·D1 ID를 내 Cloudflare 계정 것으로 바꾸고, 시크릿 3개(`PROFILE_ENC_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`)를 `wrangler secret put`으로 넣습니다. 로컬 실행용 시크릿은 `.dev.vars`에 두며 커밋하지 않습니다.
-- 다른 사람의 출생 정보를 받는 서버를 공개 운영하려면 개인정보처리방침과 Google 앱 검수가 먼저 필요합니다.
+**권장: 내 Cloudflare 계정에 직접 세팅하세요.** 내 정보가 내 계정에만 저장되고, 무료 플랜으로 충분합니다.
+
+- 단계별 안내: [docs/references/self-hosting.md](docs/references/self-hosting.md)
+- AI 에이전트로 세팅: 이 저장소를 Claude Code 등으로 열고 "원격 사주 MCP 세팅해 줘". 절차는 [docs/references/ai-setup.md](docs/references/ai-setup.md)
+- 내 서버에 다른 사람이 정보를 저장하게 하면 그 사람 정보의 개인정보처리자가 됩니다. 처리방침·동의·국외 이전 고지가 필요합니다(안내 9항). 서버는 동의 화면에서 처리방침 동의와 만 14세 이상 확인을 필수로 받고 동의 기록을 남깁니다.
+
+**Self-hosting (English):** deploy your own copy to your Cloudflare account; see [docs/references/self-hosting.md](docs/references/self-hosting.md) (Korean) or ask an AI coding agent to follow [docs/references/ai-setup.md](docs/references/ai-setup.md). If other people store their data on your server, you are responsible for a privacy policy, consent and disclosure of transfers abroad.
 
 ---
 

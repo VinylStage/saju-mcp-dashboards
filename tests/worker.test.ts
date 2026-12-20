@@ -123,6 +123,19 @@ describe('worker fetch', () => {
     expect(res.status).toBe(405);
   });
 
+  test('/privacy: 운영자 정보가 들어간 처리방침 (#65)', async () => {
+    const res = await authHandler.fetch(new Request('https://example.com/privacy'), {
+      ...ENV,
+      PRIVACY_OPERATOR: '테스트 운영자',
+      PRIVACY_CONTACT: 'ops@example.com',
+    } as Env);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    const html = await res.text();
+    expect(html).toContain('테스트 운영자');
+    expect(html).toContain('ops@example.com');
+  });
+
   test('인증 화면 외 경로는 404', async () => {
     const res = await authHandler.fetch(new Request('https://example.com/other'), ENV);
     expect(res.status).toBe(404);
