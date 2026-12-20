@@ -4,6 +4,16 @@
 
 What changed for users in each version. The full list of commits is in [CHANGELOG.md](CHANGELOG.md) and on the [Releases](https://github.com/VinylStage/saju-mcp-dashboards/releases) page.
 
+## 2.0.3
+
+### 다시 동의가 필요하면 Claude가 알려 줘요
+
+- **개선**: 다시 동의가 필요할 때 Claude가 이유(처음 동의인지, 동의받은 내용이 바뀌었는지)와 재연결 방법, 처리방침 주소를 함께 알려 줘요. 그동안 사주 결과를 추측해 답하지 않아요. ([#82](https://github.com/VinylStage/saju-mcp-dashboards/pull/82))
+
+### Claude tells you when consent is needed again
+
+- **Improvements**: When you need to agree again, Claude now says why (first time, or the terms you agreed to changed), how to reconnect, and where the policy is, instead of guessing a reading. ([#82](https://github.com/VinylStage/saju-mcp-dashboards/pull/82))
+
 ## 2.0.2
 
 ### 처리방침 문구만 바뀌면 다시 연결하지 않아도 돼요
