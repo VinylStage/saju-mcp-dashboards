@@ -3,7 +3,7 @@
  * 운영자 이름·연락처는 Worker 변수(PRIVACY_OPERATOR, PRIVACY_CONTACT)로 받는다. 내용을 바꾸면 POLICY_VERSION을 올린다.
  */
 
-export const POLICY_VERSION = '2026-12-20';
+export const POLICY_VERSION = '2026-12-21';
 
 export interface PolicyOperator {
   operator: string;
@@ -30,7 +30,7 @@ export function renderPrivacyPolicy({ operator, contact }: PolicyOperator): stri
 <p>로그인 때 Google에서 이메일 주소를 함께 받지만 저장하지 않습니다. 이 정보들은 민감정보가 아니며, 운영자는 다른 목적으로 쓰거나 제3자에게 제공하지 않습니다.</p>
 
 <h2>2. 보유 기간과 파기</h2>
-<p>출생 정보와 동의 기록은 이용자가 삭제할 때까지 보관합니다. delete_my_profile을 실행하거나 운영자에게 요청하면 서비스 데이터베이스에서 즉시 지웁니다. 다만 데이터베이스 복구 기능(Cloudflare D1 Time Travel)에 암호화된 이전 상태가 최대 30일 남은 뒤 자동으로 영구 삭제됩니다. 로그인 토큰은 정해진 유효 기간이 지나면 자동으로 사라집니다.</p>
+<p>출생 정보와 동의 기록은 이용자가 삭제할 때까지 보관합니다. delete_my_profile을 실행하거나 운영자에게 요청하면 서비스 데이터베이스에서 즉시 지웁니다. 다만 데이터베이스 복구 기능(Cloudflare D1 Time Travel)에 암호화된 이전 상태가 최대 30일 남은 뒤 자동으로 영구 삭제됩니다. 로그인 정보(로그인 토큰과 거기에 담긴 Google 계정 고유 식별자)는 로그인한 때부터 최대 30일이 지나면 자동으로 사라집니다.</p>
 
 <h2>3. 처리 위탁</h2>
 <table><tr><th>수탁자</th><th>위탁 업무</th></tr>
@@ -39,9 +39,9 @@ export function renderPrivacyPolicy({ operator, contact }: PolicyOperator): stri
 
 <h2>4. 국외 이전</h2>
 <table><tr><th>이전받는 자</th><td>Cloudflare, Inc. (연락처: privacy@cloudflare.com)</td></tr>
-<tr><th>이전 국가</th><td>미국 (데이터베이스 저장 위치)</td></tr>
+<tr><th>이전 국가</th><td>미국(출생 정보·동의 기록 데이터베이스). 로그인 정보는 Cloudflare 전 세계 데이터센터에 저장·복제될 수 있음</td></tr>
 <tr><th>이전 항목</th><td>1항의 항목 전부(출생 정보는 암호화된 상태)</td></tr>
-<tr><th>이전 시점·방법</th><td>로그인하거나 정보를 저장할 때 네트워크로 전송</td></tr>
+<tr><th>이전 시점·방법</th><td>로그인하거나 서비스를 이용할 때 가까운 Cloudflare 데이터센터를 거쳐 네트워크로 전송</td></tr>
 <tr><th>보유 기간</th><td>2항과 같음</td></tr></table>
 <p>국외 이전을 원하지 않으면 동의하지 않을 수 있습니다. 이 경우 서비스를 이용할 수 없으며, 코드를 받아 직접 운영하는 방법이 있습니다.</p>
 
@@ -59,6 +59,6 @@ export function renderPrivacyPolicy({ operator, contact }: PolicyOperator): stri
 <p>개인정보 침해 신고·상담: 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972).</p>
 
 <h2>9. 변경</h2>
-<p>내용이 바뀌면 이 페이지에 새 버전을 올리고, 다음 연결(로그인) 때 새 버전에 동의를 받습니다.</p>
+<p>내용이 바뀌면 이 페이지에 새 버전을 올리고, 다음 연결(로그인) 때 새 버전에 다시 동의를 받습니다. 현재 버전에 동의하기 전에는 서비스를 이용할 수 없습니다.</p>
 </body></html>`;
 }

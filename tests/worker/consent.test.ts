@@ -24,4 +24,12 @@ describe('개인정보 처리방침 동의 (#65)', () => {
       expect(html).toContain(word);
     }
   });
+
+  test('처리방침: 로그인 정보(KV) 전 세계 저장·토큰 최대 30일·동의 없으면 이용 불가 명시 (#68)', () => {
+    const html = renderPrivacyPolicy({ operator: 'op', contact: 'a@example.com' });
+    expect(html).toContain('전 세계 데이터센터');
+    expect(html).toContain('최대 30일');
+    expect(html).toContain('로그인 정보');
+    expect(html).toContain('다시 동의');
+  });
 });

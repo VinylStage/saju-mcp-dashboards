@@ -64,7 +64,7 @@ export function createUserTools(ctx: UserToolContext): ExtraTool[] {
     {
       definition: {
         name: 'delete_my_profile',
-        description: '내 출생 정보와 처리방침 동의 기록을 삭제. 백업에는 최대 30일 남은 뒤 자동 삭제된다.',
+        description: '내 출생 정보와 처리방침 동의 기록을 삭제. 백업에는 최대 30일 남은 뒤 자동 삭제된다. 삭제 뒤 다시 쓰려면 커넥터를 다시 연결해 동의해야 한다.',
         inputSchema: EMPTY_INPUT,
       },
       handle: async () => {

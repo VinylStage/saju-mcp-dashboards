@@ -4,6 +4,8 @@
 import worker, { authHandler, mcpApiHandler, warmUp, type Env } from '../src/worker.js';
 import { generateKeyBase64 } from '../src/worker/crypto.js';
 import { createTestD1 } from './worker/d1-sqlite.js';
+import { recordConsent } from '../src/worker/consent_store.js';
+import { POLICY_VERSION } from '../src/worker/privacy_policy.js';
 
 function fakeKv() {
   const m = new Map<string, string>();
@@ -47,6 +49,10 @@ async function rpc(method: string, params: unknown = {}, id = 1): Promise<Respon
 }
 
 describe('worker fetch', () => {
+  beforeAll(async () => {
+    await recordConsent(ENV.DB, 'google-1', POLICY_VERSION);
+  });
+
   test('initialize 응답에 serverInfo', async () => {
     const res = await rpc('initialize', {
       protocolVersion: '2025-06-18',
@@ -116,6 +122,34 @@ describe('worker fetch', () => {
   test('사용자 정보가 없으면 401', async () => {
     const res = await mcpApiHandler.fetch(new Request('https://example.com/mcp', { method: 'POST' }), ENV, {});
     expect(res.status).toBe(401);
+  });
+
+  test('현재 처리방침 동의 기록이 없으면 403, 다시 연결 안내 (#68)', async () => {
+    const res = await mcpApiHandler.fetch(
+      new Request('https://example.com/mcp', {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+      }),
+      ENV,
+      { props: { userId: 'google-no-consent' } }
+    );
+    expect(res.status).toBe(403);
+    expect(await res.text()).toContain('다시 연결');
+  });
+
+  test('예전 버전에만 동의했으면 403 (#68)', async () => {
+    await recordConsent(ENV.DB, 'google-old', '2000-01-01');
+    const res = await mcpApiHandler.fetch(
+      new Request('https://example.com/mcp', {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+      }),
+      ENV,
+      { props: { userId: 'google-old' } }
+    );
+    expect(res.status).toBe(403);
   });
 
   test('/mcp GET 은 405', async () => {
