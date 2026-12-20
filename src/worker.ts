@@ -20,7 +20,8 @@ import { createMCPServer, type ExtraTool } from './core/server.js';
 import { handleGetDailyFortune } from './tools/get_daily_fortune.js';
 import { handleAuthorize, handleCallback, SAJU_SCOPE, type GoogleAuthEnv, type UserProps } from './worker/google_auth.js';
 import { createUserTools } from './worker/user_tools.js';
-import { renderPrivacyPolicy } from './worker/privacy_policy.js';
+import { POLICY_VERSION, renderPrivacyPolicy } from './worker/privacy_policy.js';
+import { hasConsent } from './worker/consent_store.js';
 
 export interface Env extends GoogleAuthEnv {
   PROFILE_ENC_KEY: string;
@@ -29,6 +30,9 @@ export interface Env extends GoogleAuthEnv {
 }
 
 const MCP_PATH = '/mcp';
+
+const CONSENT_REQUIRED_MESSAGE =
+  '현재 개인정보 처리방침에 동의한 기록이 없습니다. Claude에서 이 커넥터를 연결 해제한 뒤 다시 연결해 동의하세요.';
 
 /**
  * isolate 안 요청들이 모듈 전역 상태(프로필·해석 설정)를 공유하므로, 그 상태를 바꾸는 도구는 막는다.
@@ -99,12 +103,17 @@ async function handleMcp(request: Request, extraTools: ExtraTool[]): Promise<Res
 
 /**
  * 로그인한 요청만 들어온다(OAuthProvider가 토큰 검증 후 ctx.props에 사용자 ID를 넣음).
+ * 현재 처리방침 버전에 동의한 기록이 있어야 한다(동의 전 발급된 토큰·처리방침 변경 뒤 토큰 차단, #68).
  */
 export const mcpApiHandler = {
   async fetch(request: Request, env: Env, ctx: { props?: UserProps }): Promise<Response> {
     const userId = ctx.props?.userId;
     if (!userId) {
       return new Response('인증 정보가 없습니다.', { status: 401 });
+    }
+    if (!(await hasConsent(env.DB, userId, POLICY_VERSION))) {
+      console.error('mcp request without consent for policy', POLICY_VERSION);
+      return new Response(CONSENT_REQUIRED_MESSAGE, { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
     return handleMcp(request, createUserTools({ db: env.DB, keyBase64: env.PROFILE_ENC_KEY, userId }));
   },

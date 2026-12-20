@@ -11,7 +11,7 @@
 | KV | `saju-mcp-oauth` (`OAUTH_KV`) | OAuth 클라이언트·권한·토큰 |
 | 변수 | `MCP_RESOURCE_URL` | 보호 자원 주소 |
 | 변수 | `PRIVACY_OPERATOR`, `PRIVACY_CONTACT` | 처리방침(`/privacy`) 운영자·문의처. 비면 로그인 시작 안 함 |
-| D1 표 | `consents(user_id, policy_version, consented_at)` | 처리방침 동의 기록, `delete_my_profile` 때 함께 삭제 |
+| D1 표 | `consents(user_id, policy_version, consented_at)` | 처리방침 동의 기록, `delete_my_profile` 때 함께 삭제. `/mcp`는 현재 `POLICY_VERSION` 기록이 없으면 403 |
 | 시크릿 | `PROFILE_ENC_KEY` | 32바이트 base64. 설정됨(2026-12-18) |
 | 시크릿 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth 웹 클라이언트 |
 
