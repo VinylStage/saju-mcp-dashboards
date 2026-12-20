@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.2](https://github.com/VinylStage/saju-mcp-dashboards/compare/v2.0.1...v2.0.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **worker:** require re-consent only when consented items change ([#78](https://github.com/VinylStage/saju-mcp-dashboards/issues/78)) ([7e7ce30](https://github.com/VinylStage/saju-mcp-dashboards/commit/7e7ce308aa5c1cac9442696f3deb2ce2da195a6c)), refs [#77](https://github.com/VinylStage/saju-mcp-dashboards/issues/77)
+
 ## [2.0.1](https://github.com/VinylStage/saju-mcp-dashboards/compare/v2.0.0...v2.0.1) (2026-12-20)
 
 
