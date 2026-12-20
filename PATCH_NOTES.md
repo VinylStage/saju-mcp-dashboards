@@ -4,6 +4,18 @@
 
 What changed for users in each version. The full list of commits is in [CHANGELOG.md](CHANGELOG.md) and on the [Releases](https://github.com/VinylStage/saju-mcp-dashboards/releases) page.
 
+## 2.0.1
+
+### 처리방침의 운영자 표기를 바로잡았어요
+
+- **버그 수정**: 처리방침의 운영자와 개인정보 보호책임자가 실제 운영자 이름으로 표시돼요. 처리방침 버전이 올라가서, 업데이트 뒤 커넥터를 다시 연결해 동의해 주세요. ([#74](https://github.com/VinylStage/saju-mcp-dashboards/pull/74))
+- **개선**: 직접 운영하는 서버는 운영자 이름과 문의 메일을 Cloudflare 대시보드 변수로만 넣을 수 있어요. 배포해도 지워지지 않아요. ([#74](https://github.com/VinylStage/saju-mcp-dashboards/pull/74))
+
+### Correct operator in the privacy policy
+
+- **Bug fixes**: The privacy policy now names the actual operator as the privacy officer. The policy version changed, so reconnect the connector in Claude and accept it again. ([#74](https://github.com/VinylStage/saju-mcp-dashboards/pull/74))
+- **Improvements**: Self-hosters can keep the operator name and contact email only in Cloudflare dashboard variables, and deploys leave them in place. ([#74](https://github.com/VinylStage/saju-mcp-dashboards/pull/74))
+
 ## 2.0.0
 
 ### 개인정보 처리방침 동의를 받아요
