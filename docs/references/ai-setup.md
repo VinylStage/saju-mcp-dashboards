@@ -18,7 +18,7 @@
 | 1 | `yarn install`, `yarn test` 실행 | 없음 | 테스트 통과 |
 | 2 | `wrangler whoami` 실행 | 로그인 안 돼 있으면 `wrangler login`을 사용자가 직접 실행 | 계정 이름이 나옴 |
 | 3 | `d1 create saju-mcp --location enam`, `kv namespace create saju-mcp-oauth` 실행, id 기록 | 없음 | id 두 개 확보 |
-| 4 | `wrangler.json`의 `name`, `routes`/`workers_dev`, `MCP_RESOURCE_URL`, `PRIVACY_OPERATOR`, `PRIVACY_CONTACT`, KV·D1 id 수정. 변경 내용을 보여 준다 | 확인 | 원작자 값이 남아 있지 않음 |
+| 4 | `wrangler.json`의 `name`, `routes`/`workers_dev`, `MCP_RESOURCE_URL`, `PRIVACY_OPERATOR`(개인이면 성명), `PRIVACY_CONTACT`(사용자가 원하면 대시보드 변수로), KV·D1 id 수정. 변경 내용을 보여 준다 | 확인 | 원작자 값이 남아 있지 않음 |
 | 5 | `d1 migrations apply saju-mcp --remote` 실행 | 없음 | `profiles`, `consents` 생성 |
 | 6 | 콘솔에서 할 일을 순서대로 안내. 리디렉션 URI `https://<주소>/callback`을 정확히 알려 준다 | Google 콘솔 설정, 테스트 사용자 추가, "테스트" 상태 유지 | 사용자가 클라이언트 생성 완료를 알림 |
 | 7 | 대시보드 경로를 안내한다. `PROFILE_ENC_KEY`는 `openssl rand -base64 32` 파이프로 넣어 값을 보지 않는다 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`을 대시보드 한 곳에서 입력 | `wrangler secret list`에 세 이름이 있음(값 확인은 8단계) |

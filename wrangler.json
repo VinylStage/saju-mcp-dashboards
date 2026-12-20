@@ -17,10 +17,9 @@
     }
   ],
   "vars": {
-    "MCP_RESOURCE_URL": "https://saju.sacrumimpietatis.com/mcp",
-    "PRIVACY_OPERATOR": "Studio Sacrum Impietatis",
-    "PRIVACY_CONTACT": "sacrumimpietatis@gmail.com"
+    "MCP_RESOURCE_URL": "https://saju.sacrumimpietatis.com/mcp"
   },
+  "keep_vars": true,
   "kv_namespaces": [
     {
       "binding": "OAUTH_KV",

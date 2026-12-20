@@ -52,8 +52,8 @@ npx -y wrangler@4.176.0 kv namespace create saju-mcp-oauth
 | `name` | Worker 이름(예: `saju-mcp`) |
 | `routes[0].pattern` | 내 도메인 주소(예: `saju.example.com`). 도메인이 없으면 `routes`를 지우고 `workers_dev`를 `true`로 |
 | `vars.MCP_RESOURCE_URL` | `https://<내 주소>/mcp` |
-| `vars.PRIVACY_OPERATOR` | 처리방침에 표시할 운영자 이름 |
-| `vars.PRIVACY_CONTACT` | 처리방침 문의 이메일 |
+| `vars.PRIVACY_OPERATOR` | 처리방침에 표시할 운영자 이름. 개인이면 성명(보호책임자로도 표시됨). 공개 저장소에 이름을 올리기 싫으면 여기서 빼고 Cloudflare 대시보드 Worker 설정 → 변수에 넣기(`keep_vars: true`라 배포해도 유지) |
+| `vars.PRIVACY_CONTACT` | 처리방침 문의 이메일. 대시보드에 넣어도 됨(위와 같음) |
 | `kv_namespaces[0].id` | 3단계 KV id |
 | `d1_databases[0].database_id` | 3단계 D1 id |
 
