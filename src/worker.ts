@@ -20,7 +20,7 @@ import { createMCPServer, type ExtraTool } from './core/server.js';
 import { handleGetDailyFortune } from './tools/get_daily_fortune.js';
 import { handleAuthorize, handleCallback, SAJU_SCOPE, type GoogleAuthEnv, type UserProps } from './worker/google_auth.js';
 import { createUserTools } from './worker/user_tools.js';
-import { POLICY_VERSION, renderPrivacyPolicy } from './worker/privacy_policy.js';
+import { CONSENT_VERSION, renderPrivacyPolicy } from './worker/privacy_policy.js';
 import { hasConsent } from './worker/consent_store.js';
 
 export interface Env extends GoogleAuthEnv {
@@ -107,7 +107,7 @@ async function handleMcp(
 
 /**
  * 로그인한 요청만 들어온다(OAuthProvider가 토큰 검증 후 ctx.props에 사용자 ID를 넣음).
- * 현재 처리방침 버전에 동의한 기록이 없으면 도구 호출을 거부한다(동의 전 발급된 토큰·처리방침 변경 뒤 토큰, #68).
+ * 현재 동의 기준 버전에 동의한 기록이 없으면 도구 호출을 거부한다(동의 전 발급된 토큰·처리방침 변경 뒤 토큰, #68).
  * 연결(initialize·목록)과 delete_my_profile은 동의 없이도 된다(삭제권, #70).
  */
 export const mcpApiHandler = {
@@ -116,7 +116,7 @@ export const mcpApiHandler = {
     if (!userId) {
       return new Response('인증 정보가 없습니다.', { status: 401 });
     }
-    const consented = await hasConsent(env.DB, userId, POLICY_VERSION);
+    const consented = await hasConsent(env.DB, userId, CONSENT_VERSION);
     const callGuard = consented
       ? undefined
       : (toolName: string): string | undefined => (toolName === 'delete_my_profile' ? undefined : CONSENT_REQUIRED_MESSAGE);

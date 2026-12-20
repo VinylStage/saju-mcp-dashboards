@@ -11,7 +11,7 @@
 | KV | `saju-mcp-oauth` (`OAUTH_KV`) | OAuth 클라이언트·권한·토큰 |
 | 변수 | `MCP_RESOURCE_URL` | 보호 자원 주소 |
 | 변수 | `PRIVACY_OPERATOR`, `PRIVACY_CONTACT` | 처리방침(`/privacy`) 운영자(개인 프로젝트: 원작자 성명)·문의처. 저장소에 두지 않고 Cloudflare 대시보드 변수에만 둔다(`keep_vars`). 비면 로그인 시작 안 함 |
-| D1 표 | `consents(user_id, policy_version, consented_at)` | 처리방침 동의 기록, `delete_my_profile` 때 함께 삭제. 현재 `POLICY_VERSION` 기록이 없으면 `delete_my_profile` 외 도구 호출 거부 |
+| D1 표 | `consents(user_id, policy_version, consented_at)` | 처리방침 동의 기록, `delete_my_profile` 때 함께 삭제. 현재 `CONSENT_VERSION` 기록이 없으면 `delete_my_profile` 외 도구 호출 거부 |
 | 시크릿 | `PROFILE_ENC_KEY` | 32바이트 base64. 설정됨(2026-12-18) |
 | 시크릿 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth 웹 클라이언트 |
 

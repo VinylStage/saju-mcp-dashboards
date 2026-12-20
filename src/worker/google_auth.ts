@@ -6,7 +6,7 @@
 
 import type { AuthRequest, OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { recordConsent } from './consent_store.js';
-import { POLICY_VERSION } from './privacy_policy.js';
+import { CONSENT_VERSION } from './privacy_policy.js';
 import type { D1Like } from './profile_store.js';
 
 export interface GoogleAuthEnv {
@@ -146,7 +146,7 @@ export async function handleAuthorize(request: Request, env: GoogleAuthEnv, oaut
   const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
   const upstream = await readOAuthRequest(async () => {
     const approved = await oauth.approveConsent(request, handle, { scope: [SAJU_SCOPE] });
-    const data: UpstreamData = { verifier, policyVersion: POLICY_VERSION };
+    const data: UpstreamData = { verifier, policyVersion: CONSENT_VERSION };
     return oauth.beginUpstream(approved.request, { data, headers: approved.headers });
   });
   if (upstream instanceof Response) return upstream;
@@ -174,7 +174,7 @@ export async function handleCallback(
   const code = new URL(request.url).searchParams.get('code');
   const resumed = await readOAuthRequest(() => oauth.finishUpstream<UpstreamData>(request));
   if (resumed instanceof Response) return resumed;
-  if (resumed.data.policyVersion !== POLICY_VERSION) {
+  if (resumed.data.policyVersion !== CONSENT_VERSION) {
     return new Response('개인정보 처리방침이 바뀌었습니다. Claude에서 커넥터를 다시 연결해 새 처리방침에 동의하세요.', {
       status: 400,
       headers: { 'content-type': 'text/plain; charset=utf-8' },

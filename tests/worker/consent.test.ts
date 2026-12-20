@@ -1,5 +1,5 @@
 import { hasConsent, recordConsent, deleteConsents } from '../../src/worker/consent_store.js';
-import { POLICY_VERSION, renderPrivacyPolicy } from '../../src/worker/privacy_policy.js';
+import { CONSENT_VERSION, POLICY_VERSION, renderPrivacyPolicy } from '../../src/worker/privacy_policy.js';
 import { createTestD1 } from './d1-sqlite.js';
 
 describe('개인정보 처리방침 동의 (#65)', () => {
@@ -44,5 +44,12 @@ describe('개인정보 처리방침 동의 (#65)', () => {
     for (const word of ['제28조의8', '별도 동의', '이용 목적', 'Google LLC', '쿠키']) {
       expect(html).toContain(word);
     }
+  });
+
+  test('동의 기준 버전은 동의 항목이 바뀔 때만 오른다: 2026-12-21b 유지 (#77)', () => {
+    expect(CONSENT_VERSION).toBe('2026-12-21b');
+    const html = renderPrivacyPolicy({ operator: 'op', contact: 'a@example.com' });
+    expect(html).toContain(`동의 기준 ${CONSENT_VERSION}`);
+    expect(html).toContain('공지');
   });
 });

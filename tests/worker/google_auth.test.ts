@@ -1,7 +1,7 @@
 import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import { handleAuthorize, handleCallback } from '../../src/worker/google_auth.js';
 import { hasConsent } from '../../src/worker/consent_store.js';
-import { POLICY_VERSION } from '../../src/worker/privacy_policy.js';
+import { CONSENT_VERSION } from '../../src/worker/privacy_policy.js';
 import { createTestD1 } from './d1-sqlite.js';
 
 const ENV = {
@@ -27,7 +27,7 @@ function fakeOAuth(overrides: Partial<Record<keyof OAuthHelpers, unknown>> = {})
     approveConsent: rec('approveConsent', { request: AUTH_REQUEST, headers: new Headers() }),
     denyConsent: rec('denyConsent', { redirectTo: 'https://claude.ai/cb?error=access_denied', headers: new Headers({ location: 'https://claude.ai/cb?error=access_denied' }) }),
     beginUpstream: rec('beginUpstream', { state: 'up-state', headers: new Headers({ 'set-cookie': 'b=1' }) }),
-    finishUpstream: rec('finishUpstream', { request: AUTH_REQUEST, data: { verifier: 'v', policyVersion: POLICY_VERSION }, headers: new Headers() }),
+    finishUpstream: rec('finishUpstream', { request: AUTH_REQUEST, data: { verifier: 'v', policyVersion: CONSENT_VERSION }, headers: new Headers() }),
     completeAuthorization: rec('completeAuthorization', { redirectTo: 'https://claude.ai/cb?code=x' }),
     ...overrides,
   } as unknown as OAuthHelpers;
@@ -197,7 +197,7 @@ describe('Google 로그인 (#53)', () => {
     test('승인 시 처리방침 버전을 upstream에 실어 보냄', async () => {
       const { helpers, calls } = fakeOAuth();
       await handleAuthorize(form({ handle: 'h1', action: 'approve', ...AGREE }), ENV, helpers);
-      expect((calls.beginUpstream?.[1] as { data: { policyVersion: string } }).data.policyVersion).toBe(POLICY_VERSION);
+      expect((calls.beginUpstream?.[1] as { data: { policyVersion: string } }).data.policyVersion).toBe(CONSENT_VERSION);
     });
 
     test('운영자 정보가 없으면 로그인 시작 안 함', async () => {
@@ -214,7 +214,7 @@ describe('Google 로그인 (#53)', () => {
       const { helpers } = fakeOAuth();
       const fetchImpl = async () => new Response(JSON.stringify({ id_token: idToken({ aud: ENV.GOOGLE_CLIENT_ID, sub: '77' }) }));
       await handleCallback(new Request('https://saju.example/callback?code=abc&state=s'), { ...ENV, DB: db }, helpers, fetchImpl);
-      expect(await hasConsent(db, 'google-77', POLICY_VERSION)).toBe(true);
+      expect(await hasConsent(db, 'google-77', CONSENT_VERSION)).toBe(true);
     });
 
     test('콜백: 동의 버전이 현재와 다르면 400', async () => {

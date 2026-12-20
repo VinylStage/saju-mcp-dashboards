@@ -5,7 +5,7 @@ import worker, { authHandler, mcpApiHandler, warmUp, type Env } from '../src/wor
 import { generateKeyBase64 } from '../src/worker/crypto.js';
 import { createTestD1 } from './worker/d1-sqlite.js';
 import { recordConsent } from '../src/worker/consent_store.js';
-import { POLICY_VERSION } from '../src/worker/privacy_policy.js';
+import { CONSENT_VERSION } from '../src/worker/privacy_policy.js';
 
 function fakeKv() {
   const m = new Map<string, string>();
@@ -50,7 +50,7 @@ async function rpc(method: string, params: unknown = {}, id = 1): Promise<Respon
 
 describe('worker fetch', () => {
   beforeAll(async () => {
-    await recordConsent(ENV.DB, 'google-1', POLICY_VERSION);
+    await recordConsent(ENV.DB, 'google-1', CONSENT_VERSION);
   });
 
   test('initialize 응답에 serverInfo', async () => {
