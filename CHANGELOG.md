@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/VinylStage/saju-mcp-dashboards/compare/v2.0.0...v2.0.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **worker:** show the personal operator as privacy officer ([#74](https://github.com/VinylStage/saju-mcp-dashboards/issues/74)) ([978d43d](https://github.com/VinylStage/saju-mcp-dashboards/commit/978d43d164e86bc5d3b8b33d14ea2a1b5284917e)), refs [#73](https://github.com/VinylStage/saju-mcp-dashboards/issues/73)
+
 ## [2.0.0](https://github.com/VinylStage/saju-mcp-dashboards/compare/v1.2.0...v2.0.0) (2026-12-20)
 
 
