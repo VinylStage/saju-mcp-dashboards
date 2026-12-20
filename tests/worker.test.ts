@@ -146,11 +146,25 @@ describe('worker fetch', () => {
     }
   });
 
-  test('예전 버전에만 동의했어도 거부 (#68)', async () => {
+  test('예전 버전에만 동의했으면 거부, 재동의 이유 안내 (#68, #81)', async () => {
     await recordConsent(ENV.DB, 'google-old', '2000-01-01');
     const res = await rpcAs('google-old', 'tools/call', { name: 'get_my_profile', arguments: {} });
-    const body = (await res.json()) as { result: { isError?: boolean } };
+    const body = (await res.json()) as { result: { content: { text: string }[]; isError?: boolean } };
     expect(body.result.isError).toBe(true);
+    const text = body.result.content[0]!.text;
+    expect(text).toContain('동의받은 내용이 바뀌어');
+    expect(text).toContain('https://example.com/privacy');
+    expect(text).toContain('사용자에게');
+  });
+
+  test('동의 기록이 아예 없으면 처음 동의 안내 + AI 지시 + 처리방침 주소 (#81)', async () => {
+    const res = await rpcAs('google-no-consent', 'tools/call', { name: 'get_my_profile', arguments: {} });
+    const body = (await res.json()) as { result: { content: { text: string }[] } };
+    const text = body.result.content[0]!.text;
+    expect(text).toContain('동의한 기록이 없습니다');
+    expect(text).not.toContain('동의받은 내용이 바뀌어');
+    expect(text).toContain('https://example.com/privacy');
+    expect(text).toContain('추측');
   });
 
   test('동의 없이도 연결(initialize·목록)과 삭제는 된다 (#70)', async () => {
