@@ -5,6 +5,20 @@
 
 
 
+## 2026-12-20 — Google 클라이언트 설정이 비면 로그인 중단 (#61)
+
+### 변경
+- `src/worker/google_auth.ts`: 동의 승인 뒤 Google로 보내기 전에 `GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET`이 비었는지 확인, 비면 기록하고 500 한국어 안내.
+
+### 왜
+- 라이브(cecc6aad)의 `GOOGLE_CLIENT_ID`가 빈 값이라 Google이 "Missing required parameter: client_id"로 막았고, 우리 로그에는 원인이 안 남았음. 시크릿은 이름만 보고 "설정됨"이라 판단했던 것이 원인 확인을 늦춤.
+
+### 검증
+- 새 테스트 2개 먼저 실패 확인 뒤 통과.
+
+### 남은 위험
+- 값이 틀린 경우(빈 값 아님)는 Google 화면 오류로만 드러남.
+
 ## 2026-12-20 — 잘못되었거나 만료된 로그인 요청은 400 (#57)
 
 ### 변경

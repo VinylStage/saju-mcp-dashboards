@@ -91,6 +91,20 @@ describe('Google 로그인 (#53)', () => {
     const res = await handleCallback(new Request('https://saju.example/callback?code=abc'), ENV, helpers, async () => new Response('x', { status: 400 }));
     expect(res.status).toBe(502);
   });
+  test.each([
+    ['GOOGLE_CLIENT_ID', { ...ENV, GOOGLE_CLIENT_ID: '' }],
+    ['GOOGLE_CLIENT_SECRET', { ...ENV, GOOGLE_CLIENT_SECRET: ' ' }],
+  ])('%s가 비어 있으면 Google로 보내지 않고 500 안내', async (_name, env) => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { helpers, calls } = fakeOAuth();
+    const res = await handleAuthorize(form({ handle: 'h1', action: 'approve' }), env, helpers);
+    expect(res.status).toBe(500);
+    expect(await res.text()).toContain('서버 설정');
+    expect(calls.approveConsent).toBeUndefined();
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   describe('잘못되었거나 만료된 로그인 요청 (#57)', () => {
     const reject = () => () => Promise.reject(new Error('Missing state parameter'));
     let errorSpy: jest.SpyInstance;
