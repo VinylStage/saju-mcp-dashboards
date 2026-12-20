@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.3](https://github.com/VinylStage/saju-mcp-dashboards/compare/v2.0.2...v2.0.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **worker:** tell the connected AI to ask the user to reconnect for consent ([#82](https://github.com/VinylStage/saju-mcp-dashboards/issues/82)) ([87698dd](https://github.com/VinylStage/saju-mcp-dashboards/commit/87698ddc03341d67e150dd897a1c5a614aaf4dc1)), refs [#81](https://github.com/VinylStage/saju-mcp-dashboards/issues/81)
+
 ## [2.0.2](https://github.com/VinylStage/saju-mcp-dashboards/compare/v2.0.1...v2.0.2) (2026-12-20)
 
 
