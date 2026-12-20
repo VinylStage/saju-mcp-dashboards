@@ -85,14 +85,18 @@ export function warmUp(): void {
 
 warmUp();
 
-async function handleMcp(request: Request, extraTools: ExtraTool[]): Promise<Response> {
+async function handleMcp(
+  request: Request,
+  extraTools: ExtraTool[],
+  callGuard?: (toolName: string) => string | undefined
+): Promise<Response> {
   if (request.method !== 'POST') {
     return new Response('허용되지 않는 메서드입니다. POST /mcp 를 사용하세요.', {
       status: 405,
       headers: { allow: 'POST' },
     });
   }
-  const server = createMCPServer({ disabledTools: DISABLED_TOOLS, extraTools });
+  const server = createMCPServer({ disabledTools: DISABLED_TOOLS, extraTools, callGuard });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
@@ -103,7 +107,8 @@ async function handleMcp(request: Request, extraTools: ExtraTool[]): Promise<Res
 
 /**
  * 로그인한 요청만 들어온다(OAuthProvider가 토큰 검증 후 ctx.props에 사용자 ID를 넣음).
- * 현재 처리방침 버전에 동의한 기록이 있어야 한다(동의 전 발급된 토큰·처리방침 변경 뒤 토큰 차단, #68).
+ * 현재 처리방침 버전에 동의한 기록이 없으면 도구 호출을 거부한다(동의 전 발급된 토큰·처리방침 변경 뒤 토큰, #68).
+ * 연결(initialize·목록)과 delete_my_profile은 동의 없이도 된다(삭제권, #70).
  */
 export const mcpApiHandler = {
   async fetch(request: Request, env: Env, ctx: { props?: UserProps }): Promise<Response> {
@@ -111,11 +116,11 @@ export const mcpApiHandler = {
     if (!userId) {
       return new Response('인증 정보가 없습니다.', { status: 401 });
     }
-    if (!(await hasConsent(env.DB, userId, POLICY_VERSION))) {
-      console.error('mcp request without consent for policy', POLICY_VERSION);
-      return new Response(CONSENT_REQUIRED_MESSAGE, { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-    }
-    return handleMcp(request, createUserTools({ db: env.DB, keyBase64: env.PROFILE_ENC_KEY, userId }));
+    const consented = await hasConsent(env.DB, userId, POLICY_VERSION);
+    const callGuard = consented
+      ? undefined
+      : (toolName: string): string | undefined => (toolName === 'delete_my_profile' ? undefined : CONSENT_REQUIRED_MESSAGE);
+    return handleMcp(request, createUserTools({ db: env.DB, keyBase64: env.PROFILE_ENC_KEY, userId }), callGuard);
   },
 };
 
@@ -154,6 +159,11 @@ function getProvider(env: Env): OAuthProvider {
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContextLike): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.protocol === 'http:') {
+      url.protocol = 'https:';
+      return Promise.resolve(Response.redirect(url.toString(), 301));
+    }
     return getProvider(env).fetch(request, env as never, ctx as never);
   },
 };

@@ -124,32 +124,45 @@ describe('worker fetch', () => {
     expect(res.status).toBe(401);
   });
 
-  test('현재 처리방침 동의 기록이 없으면 403, 다시 연결 안내 (#68)', async () => {
-    const res = await mcpApiHandler.fetch(
+  async function rpcAs(userId: string, method: string, params: unknown = {}): Promise<Response> {
+    return mcpApiHandler.fetch(
       new Request('https://example.com/mcp', {
         method: 'POST',
         headers: HEADERS,
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
       }),
       ENV,
-      { props: { userId: 'google-no-consent' } }
+      { props: { userId } }
     );
-    expect(res.status).toBe(403);
-    expect(await res.text()).toContain('다시 연결');
+  }
+
+  test('동의 기록이 없으면 도구 호출 거부, 다시 연결 안내 (#68, #70)', async () => {
+    for (const name of ['get_my_profile', 'save_my_profile', 'get_daily_fortune']) {
+      const res = await rpcAs('google-no-consent', 'tools/call', { name, arguments: {} });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { result: { content: { text: string }[]; isError?: boolean } };
+      expect(body.result.isError).toBe(true);
+      expect(body.result.content[0]!.text).toContain('다시 연결');
+    }
   });
 
-  test('예전 버전에만 동의했으면 403 (#68)', async () => {
+  test('예전 버전에만 동의했어도 거부 (#68)', async () => {
     await recordConsent(ENV.DB, 'google-old', '2000-01-01');
-    const res = await mcpApiHandler.fetch(
-      new Request('https://example.com/mcp', {
-        method: 'POST',
-        headers: HEADERS,
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
-      }),
-      ENV,
-      { props: { userId: 'google-old' } }
-    );
-    expect(res.status).toBe(403);
+    const res = await rpcAs('google-old', 'tools/call', { name: 'get_my_profile', arguments: {} });
+    const body = (await res.json()) as { result: { isError?: boolean } };
+    expect(body.result.isError).toBe(true);
+  });
+
+  test('동의 없이도 연결(initialize·목록)과 삭제는 된다 (#70)', async () => {
+    const init = await rpcAs('google-no-consent', 'initialize', {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '0' },
+    });
+    expect(init.status).toBe(200);
+    const res = await rpcAs('google-no-consent', 'tools/call', { name: 'delete_my_profile', arguments: {} });
+    const body = (await res.json()) as { result: { isError?: boolean } };
+    expect(body.result.isError).toBeFalsy();
   });
 
   test('/mcp GET 은 405', async () => {
@@ -187,6 +200,12 @@ describe('OAuth 보호 (#53)', () => {
     );
     expect(res.status).toBe(401);
     expect(res.headers.get('www-authenticate')).toContain('resource_metadata');
+  });
+
+  test('http 요청은 https로 301 (#70)', async () => {
+    const res = await worker.fetch(new Request('http://example.com/privacy?a=1'), ENV, ctx);
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe('https://example.com/privacy?a=1');
   });
 
   test('보호 자원 메타데이터에 MCP 주소', async () => {

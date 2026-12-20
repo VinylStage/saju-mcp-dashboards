@@ -32,4 +32,11 @@ describe('개인정보 처리방침 동의 (#65)', () => {
     expect(html).toContain('로그인 정보');
     expect(html).toContain('다시 동의');
   });
+
+  test('처리방침: 국외 이전 근거·목적·Google, 담당 부서, 쿠키 (#70)', () => {
+    const html = renderPrivacyPolicy({ operator: 'op', contact: 'a@example.com' });
+    for (const word of ['제28조의8', '별도 동의', '이용 목적', 'Google LLC', '담당 부서', '쿠키']) {
+      expect(html).toContain(word);
+    }
+  });
 });

@@ -37,6 +37,11 @@ export interface ServerOptions {
    * 배포 환경별로 더하는 도구 (예: Workers의 사용자 프로필 도구)
    */
   extraTools?: ExtraTool[];
+
+  /**
+   * 도구 호출 전 확인. 문자열을 돌려주면 그 메시지로 호출을 거부한다 (예: 처리방침 동의 없음)
+   */
+  callGuard?: (toolName: string) => string | undefined;
 }
 
 export interface ExtraTool {
@@ -48,7 +53,7 @@ export interface ExtraTool {
  * MCP 서버 인스턴스 생성
  */
 export function createMCPServer(options: ServerOptions = {}): Server {
-  const { lazyLoadSchemas = false, disabledTools = [], extraTools = [] } = options;
+  const { lazyLoadSchemas = false, disabledTools = [], extraTools = [], callGuard } = options;
   const isEnabled = (name: string): boolean => !disabledTools.includes(name);
   const server = new Server(
     {
@@ -82,6 +87,8 @@ export function createMCPServer(options: ServerOptions = {}): Server {
       if (!isEnabled(request.params.name)) {
         throw new Error(`이 서버에서 사용할 수 없는 도구입니다: ${request.params.name}`);
       }
+      const blocked = callGuard?.(request.params.name);
+      if (blocked) throw new Error(blocked);
       const extra = extraTools.find((t) => t.definition.name === request.params.name);
       const result = extra
         ? await extra.handle(request.params.arguments)
