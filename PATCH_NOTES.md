@@ -4,6 +4,16 @@
 
 What changed for users in each version. The full list of commits is in [CHANGELOG.md](CHANGELOG.md) and on the [Releases](https://github.com/VinylStage/saju-mcp-dashboards/releases) page.
 
+## 2.0.2
+
+### 처리방침 문구만 바뀌면 다시 연결하지 않아도 돼요
+
+- **개선**: 수집 항목, 목적, 보유 기간, 국외 이전, 위탁처처럼 동의받은 내용이 바뀔 때만 다시 동의를 받아요. 그 밖의 변경은 처리방침 페이지에 공지해요. 2.0.0 이후 처리방침에 이미 동의했다면 그대로 쓰면 돼요. ([#78](https://github.com/VinylStage/saju-mcp-dashboards/pull/78))
+
+### No reconnect for wording-only policy changes
+
+- **Improvements**: You are asked to agree again only when what you agreed to changes: the data collected, its purpose, retention, transfer abroad or processors. Other edits are announced on the policy page. If you already accepted the 2.0.0 or 2.0.1 policy, nothing to do. ([#78](https://github.com/VinylStage/saju-mcp-dashboards/pull/78))
+
 ## 2.0.1
 
 ### 처리방침의 운영자 표기를 바로잡았어요
