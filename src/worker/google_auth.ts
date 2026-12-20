@@ -106,6 +106,14 @@ export async function handleAuthorize(request: Request, env: GoogleAuthEnv, oaut
     return withHeaders(new Response(null, { status: 302 }), denied.headers);
   }
 
+  if (!env.GOOGLE_CLIENT_ID?.trim() || !env.GOOGLE_CLIENT_SECRET?.trim()) {
+    console.error('google sign-in misconfigured: GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is empty');
+    return new Response('서버 설정 오류로 Google 로그인을 시작할 수 없습니다. 관리자에게 알려 주세요.', {
+      status: 500,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+
   const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
   const upstream = await readOAuthRequest(async () => {
     const approved = await oauth.approveConsent(request, handle, { scope: [SAJU_SCOPE] });
