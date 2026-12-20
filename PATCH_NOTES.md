@@ -1,0 +1,27 @@
+# 패치노트 / Patch notes
+
+버전마다 쓰는 사람에게 달라진 점만 적어요. 커밋 단위 전체 목록은 [CHANGELOG.md](CHANGELOG.md)와 [Releases](https://github.com/VinylStage/saju-mcp-dashboards/releases)에 있어요.
+
+What changed for users in each version. The full list of commits is in [CHANGELOG.md](CHANGELOG.md) and on the [Releases](https://github.com/VinylStage/saju-mcp-dashboards/releases) page.
+
+## 1.1.2
+
+### 버전 관리를 시작해요
+
+이 버전부터 번호를 하나로 맞추고 버전마다 패치노트를 적어요. 1.1.2는 지금까지 쌓인 기능을 묶은 기준 버전이에요.
+
+- **새 기능**: Claude Desktop에 설치 스크립트 한 번으로 사주 MCP 서버를 연결할 수 있어요. Windows, macOS, Linux 모두 돼요. ([#36](https://github.com/VinylStage/saju-mcp-dashboards/pull/36))
+- **새 기능**: 일운 점수에 대운·세운·월운이 함께 반영되고, 하루를 시간대별 점수로도 볼 수 있어요. 해외 출생지도 넣을 수 있어요. ([#42](https://github.com/VinylStage/saju-mcp-dashboards/pull/42), [#44](https://github.com/VinylStage/saju-mcp-dashboards/pull/44), [#46](https://github.com/VinylStage/saju-mcp-dashboards/pull/46))
+- **개선**: 절기 경계와 대운 시작일을 천문 계산으로 정밀하게 구해요. ([#30](https://github.com/VinylStage/saju-mcp-dashboards/pull/30))
+- **버그 수정**: 대운 순행·역행을 연간 음양으로 판단하도록 바로잡았어요. ([#26](https://github.com/VinylStage/saju-mcp-dashboards/pull/26))
+- **보안**: 웹 대시보드의 데이터 경로로 다른 파일을 읽을 수 없게 막았어요. ([#40](https://github.com/VinylStage/saju-mcp-dashboards/pull/40))
+
+### Versions start here
+
+From this version on there is one version number, and each release gets patch notes. 1.1.2 is the baseline that collects everything built so far.
+
+- **New**: One install script connects the saju MCP server to Claude Desktop on Windows, macOS and Linux. ([#36](https://github.com/VinylStage/saju-mcp-dashboards/pull/36))
+- **New**: Daily scores now take the 10-year, yearly and monthly cycles into account, a day can be scored hour by hour, and birthplaces outside Korea are supported. ([#42](https://github.com/VinylStage/saju-mcp-dashboards/pull/42), [#44](https://github.com/VinylStage/saju-mcp-dashboards/pull/44), [#46](https://github.com/VinylStage/saju-mcp-dashboards/pull/46))
+- **Improvements**: Solar term boundaries and the start of the 10-year cycles come from astronomical calculation. ([#30](https://github.com/VinylStage/saju-mcp-dashboards/pull/30))
+- **Bug fixes**: The direction of the 10-year cycles now follows the yin or yang of the birth year stem. ([#26](https://github.com/VinylStage/saju-mcp-dashboards/pull/26))
+- **Security**: The web dashboard's data path can no longer be used to read other files. ([#40](https://github.com/VinylStage/saju-mcp-dashboards/pull/40))

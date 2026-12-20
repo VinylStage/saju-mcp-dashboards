@@ -1,11 +1,11 @@
 # Execution Plans
 
-> 실행 계획 개요 (최종 갱신: 2026-12-14)
+> 실행 계획 개요 (최종 갱신: 2026-12-20)
 
 ## 현재 상태
 
 - **프로젝트 명**: saju-mcp-dashboards
-- **패키지 버전**: 0.1.0 (MCP serverInfo 1.1.0, smithery.yaml 1.1.2)
+- **버전**: `package.json`·MCP serverInfo·smithery.yaml 하나로 관리(release-please, `.release-please-manifest.json` 기준)
 - **데이터 범위**: 1900-2200 (300년)
 - **주요 기능**: MCP 도구 7개 + 웹 대시보드 (HTTP 서버에서 MCP SSE 함께 제공)
 
