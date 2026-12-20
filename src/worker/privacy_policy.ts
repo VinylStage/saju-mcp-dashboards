@@ -1,9 +1,12 @@
 /**
  * 원격 사주 MCP 개인정보 처리방침 (#65)
- * 운영자 이름(개인이면 성명, 보호책임자로도 표기)·연락처는 Worker 변수(PRIVACY_OPERATOR, PRIVACY_CONTACT)로 받는다. 내용을 바꾸면 POLICY_VERSION을 올린다.
+ * 운영자 이름(개인이면 성명, 보호책임자로도 표기)·연락처는 Worker 변수(PRIVACY_OPERATOR, PRIVACY_CONTACT)로 받는다.
+ * 내용을 바꾸면 POLICY_VERSION을 올린다. 동의받은 내용(수집 항목·목적·보유 기간·국외 이전·위탁)이 바뀔 때만 CONSENT_VERSION도 올린다(다시 동의 필요).
  */
 
-export const POLICY_VERSION = '2026-12-21c';
+export const POLICY_VERSION = '2026-12-21d';
+
+export const CONSENT_VERSION = '2026-12-21b';
 
 export interface PolicyOperator {
   operator: string;
@@ -20,7 +23,7 @@ export function renderPrivacyPolicy({ operator, contact }: PolicyOperator): stri
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>개인정보 처리방침 · 사주 MCP</title>
 <style>body{font-family:system-ui,sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.7}h2{font-size:1.1rem;margin-top:1.8rem}table{border-collapse:collapse}td,th{border:1px solid #8884;padding:.3rem .5rem;text-align:left}</style></head>
 <body><h1>개인정보 처리방침</h1>
-<p>${op}(이하 "운영자")는 이 서버에서 제공하는 원격 사주 MCP(이하 "서비스")를 이용하는 분의 개인정보를 「개인정보 보호법」에 따라 아래와 같이 처리합니다. 버전 ${POLICY_VERSION}.</p>
+<p>${op}(이하 "운영자")는 이 서버에서 제공하는 원격 사주 MCP(이하 "서비스")를 이용하는 분의 개인정보를 「개인정보 보호법」에 따라 아래와 같이 처리합니다. 버전 ${POLICY_VERSION}(동의 기준 ${CONSENT_VERSION}).</p>
 
 <h2>1. 처리하는 개인정보와 목적</h2>
 <table><tr><th>항목</th><th>목적</th><th>수집 방법</th></tr>
@@ -62,6 +65,6 @@ export function renderPrivacyPolicy({ operator, contact }: PolicyOperator): stri
 <p>개인정보 침해 신고·상담: 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972).</p>
 
 <h2>9. 변경</h2>
-<p>내용이 바뀌면 이 페이지에 새 버전을 올리고, 다음 연결(로그인) 때 새 버전에 다시 동의를 받습니다. 현재 버전에 동의하기 전에는 서비스를 이용할 수 없습니다.</p>
+<p>내용이 바뀌면 이 페이지에 새 버전을 올려 공지합니다. 수집 항목, 목적, 보유 기간, 국외 이전, 위탁처처럼 동의받은 내용이 바뀌면 동의 기준 버전을 올리고 다음 연결 때 다시 동의를 받습니다. 그 전에는 서비스를 이용할 수 없습니다.</p>
 </body></html>`;
 }

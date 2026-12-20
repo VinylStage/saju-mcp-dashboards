@@ -24,7 +24,7 @@
 
 - 사용자가 원격 사주 MCP 세팅·배포를 요청하면 [docs/references/ai-setup.md](docs/references/ai-setup.md) 절차를 따른다(Claude Code는 `.claude/skills/saju-remote-setup`). 권장은 각자 자기 Cloudflare 계정에 세팅.
 - 비밀값은 받거나 출력하지 않는다. 로그인·Google 콘솔·시크릿 입력·커넥터 연결은 사용자가 한다.
-- 처리방침(`src/worker/privacy_policy.ts`)을 바꾸면 `POLICY_VERSION`을 올린다. 저장 항목·저장 위치·위탁처가 바뀌는 변경은 처리방침도 같이 고친다.
+- 처리방침(`src/worker/privacy_policy.ts`)을 바꾸면 `POLICY_VERSION`을 올린다. 동의받은 내용(수집 항목·목적·보유 기간·국외 이전·위탁처)이 바뀔 때만 `CONSENT_VERSION`도 올린다(이용자 재동의 필요). 저장 항목·저장 위치·위탁처가 바뀌는 변경은 처리방침도 같이 고친다.
 
 ## Versioning & Releases
 
