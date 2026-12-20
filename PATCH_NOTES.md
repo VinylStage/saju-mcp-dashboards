@@ -4,6 +4,22 @@
 
 What changed for users in each version. The full list of commits is in [CHANGELOG.md](CHANGELOG.md) and on the [Releases](https://github.com/VinylStage/saju-mcp-dashboards/releases) page.
 
+## 2.0.0
+
+### 개인정보 처리방침 동의를 받아요
+
+- **새 기능**: 연결할 때 개인정보 수집·이용, 국외 이전, 만 14세 이상 확인에 각각 동의해야 해요. 처리방침은 서버의 `/privacy`에서 볼 수 있어요. ([#66](https://github.com/VinylStage/saju-mcp-dashboards/pull/66), [#71](https://github.com/VinylStage/saju-mcp-dashboards/pull/71))
+- **새 기능**: 내 Cloudflare 계정에 직접 세팅하는 자세한 안내와, AI에게 세팅을 맡기는 절차를 넣었어요. 직접 세팅을 권장해요. ([#66](https://github.com/VinylStage/saju-mcp-dashboards/pull/66))
+- **보안**: 현재 처리방침에 동의하지 않은 연결은 도구를 쓸 수 없어요. 저장한 정보 삭제는 동의 없이도 돼요. http 접속은 https로 넘겨요. ([#69](https://github.com/VinylStage/saju-mcp-dashboards/pull/69), [#71](https://github.com/VinylStage/saju-mcp-dashboards/pull/71))
+- **업데이트 뒤 할 일**: Claude에서 커넥터를 연결 해제한 뒤 다시 연결해 동의해 주세요. 직접 운영하는 서버라면 Worker 변수 `PRIVACY_OPERATOR`, `PRIVACY_CONTACT`를 넣고 D1 마이그레이션을 적용한 뒤 배포해야 해요.
+
+### Privacy consent is now required
+
+- **New**: Connecting now asks for three separate agreements: collection and use of your data, transfer of it abroad, and confirmation that you are 14 or older. The policy is at `/privacy` on the server. ([#66](https://github.com/VinylStage/saju-mcp-dashboards/pull/66), [#71](https://github.com/VinylStage/saju-mcp-dashboards/pull/71))
+- **New**: Step-by-step docs for running the server on your own Cloudflare account, plus a procedure an AI agent can follow to set it up for you. Self-hosting is the recommended route. ([#66](https://github.com/VinylStage/saju-mcp-dashboards/pull/66))
+- **Security**: Connections without consent to the current policy can no longer use the tools, though you can still delete your saved data. Plain http is redirected to https. ([#69](https://github.com/VinylStage/saju-mcp-dashboards/pull/69), [#71](https://github.com/VinylStage/saju-mcp-dashboards/pull/71))
+- **After updating**: Disconnect and reconnect the connector in Claude and accept the consent screen. If you run your own server, set the Worker vars `PRIVACY_OPERATOR` and `PRIVACY_CONTACT` and apply the D1 migrations before deploying.
+
 ## 1.2.0
 
 ### 설치 없이 Claude 커넥터로 연결해요
