@@ -1,0 +1,27 @@
+import { hasConsent, recordConsent, deleteConsents } from '../../src/worker/consent_store.js';
+import { POLICY_VERSION, renderPrivacyPolicy } from '../../src/worker/privacy_policy.js';
+import { createTestD1 } from './d1-sqlite.js';
+
+describe('개인정보 처리방침 동의 (#65)', () => {
+  test('동의 기록·조회·삭제', async () => {
+    const db = createTestD1();
+    expect(await hasConsent(db, 'google-1', POLICY_VERSION)).toBe(false);
+    await recordConsent(db, 'google-1', POLICY_VERSION);
+    await recordConsent(db, 'google-1', POLICY_VERSION);
+    expect(await hasConsent(db, 'google-1', POLICY_VERSION)).toBe(true);
+    expect(await hasConsent(db, 'google-2', POLICY_VERSION)).toBe(false);
+    expect(await deleteConsents(db, 'google-1')).toBe(1);
+    expect(await hasConsent(db, 'google-1', POLICY_VERSION)).toBe(false);
+  });
+
+  test('처리방침: 운영자·연락처 이스케이프, 필수 항목 포함', () => {
+    const html = renderPrivacyPolicy({ operator: '<b>스튜디오</b>', contact: 'a@example.com' });
+    expect(html).toContain('&#60;b&#62;스튜디오');
+    expect(html).not.toContain('<b>스튜디오');
+    expect(html).toContain('a@example.com');
+    expect(html).toContain(POLICY_VERSION);
+    for (const word of ['생년월일', '국외 이전', 'Cloudflare', 'Google', '만 14세', 'delete_my_profile', 'AES-256-GCM', '파기']) {
+      expect(html).toContain(word);
+    }
+  });
+});

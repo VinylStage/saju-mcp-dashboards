@@ -6,6 +6,7 @@
 import type { ExtraTool } from '../core/server.js';
 import type { BirthProfile } from '../lib/profile.js';
 import { handleGetDailyFortune } from '../tools/get_daily_fortune.js';
+import { deleteConsents } from './consent_store.js';
 import { deleteUserProfile, loadUserProfile, saveUserProfile, type D1Like } from './profile_store.js';
 
 export interface UserToolContext {
@@ -61,8 +62,16 @@ export function createUserTools(ctx: UserToolContext): ExtraTool[] {
       handle: async () => JSON.stringify({ profile: await loadUserProfile(db, keyBase64, userId) }),
     },
     {
-      definition: { name: 'delete_my_profile', description: '내 출생 정보를 영구 삭제.', inputSchema: EMPTY_INPUT },
-      handle: async () => JSON.stringify({ deleted: await deleteUserProfile(db, userId) }),
+      definition: {
+        name: 'delete_my_profile',
+        description: '내 출생 정보와 처리방침 동의 기록을 삭제. 백업에는 최대 30일 남은 뒤 자동 삭제된다.',
+        inputSchema: EMPTY_INPUT,
+      },
+      handle: async () => {
+        const deleted = await deleteUserProfile(db, userId);
+        await deleteConsents(db, userId);
+        return JSON.stringify({ deleted });
+      },
     },
     {
       definition: {

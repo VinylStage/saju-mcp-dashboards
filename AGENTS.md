@@ -20,6 +20,12 @@
 7. 절기 경계(연주·월주·절입일) 판정은 `src/lib/term_boundary.ts`만 사용
 8. Yarn 링커를 PnP로 바꾸지 말 것 (Claude Desktop·Railway가 `node dist/*.js`를 직접 실행)
 
+## Remote Server (Cloudflare Workers)
+
+- 사용자가 원격 사주 MCP 세팅·배포를 요청하면 [docs/references/ai-setup.md](docs/references/ai-setup.md) 절차를 따른다(Claude Code는 `.claude/skills/saju-remote-setup`). 권장은 각자 자기 Cloudflare 계정에 세팅.
+- 비밀값은 받거나 출력하지 않는다. 로그인·Google 콘솔·시크릿 입력·커넥터 연결은 사용자가 한다.
+- 처리방침(`src/worker/privacy_policy.ts`)을 바꾸면 `POLICY_VERSION`을 올린다. 저장 항목·저장 위치·위탁처가 바뀌는 변경은 처리방침도 같이 고친다.
+
 ## Versioning & Releases
 
 - 버전은 `release-please`가 conventional commit으로 정한다: `fix` → patch, `feat` → minor, `!`(breaking) → major. 버전·`CHANGELOG.md`를 손으로 고치지 말 것.
@@ -70,6 +76,9 @@
 | [docs/references/glossary.md](docs/references/glossary.md) | 사주 용어집 (한/한자/영) |
 | [docs/references/scoring.md](docs/references/scoring.md) | 일운·일진 점수 산식, 등급 임계값 |
 | [docs/references/mcp-test-setup.md](docs/references/mcp-test-setup.md) | Claude Desktop 연동 설정 (설치 스크립트, OS별 경로, 문제 해결) |
+| [docs/references/self-hosting.md](docs/references/self-hosting.md) | 원격 MCP 직접 세팅 (권장), 다른 사람에게 열 때 의무, 문제 해결 |
+| [docs/references/ai-setup.md](docs/references/ai-setup.md) | AI 에이전트용 원격 세팅 절차 |
+| [docs/references/remote-connector.md](docs/references/remote-connector.md) | 원작자 서버(saju.sacrumimpietatis.com) 운영 메모 |
 | [docs/generated/db-schema.md](docs/generated/db-schema.md) | 데이터 스키마 (정적 테이블 구조) |
 
 ## Tool Addition Checklist

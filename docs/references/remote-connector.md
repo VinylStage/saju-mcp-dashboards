@@ -1,6 +1,6 @@
-# 원격 MCP(Cloudflare Workers) 설정과 커넥터 연결
+# 원작자 서버(saju.sacrumimpietatis.com) 운영 메모
 
-`https://saju.sacrumimpietatis.com/mcp`를 Claude 커스텀 커넥터로 쓰는 절차. 코드: `src/worker.ts`, `src/worker/`.
+원작자가 운영하는 `https://saju.sacrumimpietatis.com/mcp`의 구성과 운영 메모. **직접 세팅하는 방법은 [self-hosting.md](self-hosting.md)**(권장)를 본다. 코드: `src/worker.ts`, `src/worker/`.
 
 ## 구성
 
@@ -10,10 +10,12 @@
 | D1 | `saju-mcp` (`DB`) | 표 `profiles(user_id, ciphertext, updated_at)`, `migrations/` |
 | KV | `saju-mcp-oauth` (`OAUTH_KV`) | OAuth 클라이언트·권한·토큰 |
 | 변수 | `MCP_RESOURCE_URL` | 보호 자원 주소 |
+| 변수 | `PRIVACY_OPERATOR`, `PRIVACY_CONTACT` | 처리방침(`/privacy`) 운영자·문의처. 비면 로그인 시작 안 함 |
+| D1 표 | `consents(user_id, policy_version, consented_at)` | 처리방침 동의 기록, `delete_my_profile` 때 함께 삭제 |
 | 시크릿 | `PROFILE_ENC_KEY` | 32바이트 base64. 설정됨(2026-12-18) |
 | 시크릿 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth 웹 클라이언트 |
 
-엔드포인트: `/mcp`(보호), `/authorize`(동의 화면), `/callback`(Google 복귀), `/token`, `/register`(동적 클라이언트 등록), `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource/mcp`.
+엔드포인트: `/mcp`(보호), `/authorize`(동의 화면, 처리방침 동의·만 14세 확인 필수), `/privacy`(처리방침), `/callback`(Google 복귀), `/token`, `/register`(동적 클라이언트 등록), `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource/mcp`.
 
 ## 1. Google OAuth 클라이언트
 
@@ -48,6 +50,9 @@ npx -y wrangler@4.176.0 deploy
 `get_morning_brief { context: "오늘 일정" }`. 날짜를 빼면 서울 기준 오늘. 응답은 그날 운세(JSON)와 받은 맥락이며, 조언 문장은 클라이언트(Claude)가 만든다. 아침 할 일 브리핑에 넣으려면 그 브리핑 지시문에 "사주 커넥터의 get_morning_brief를 오늘 일정과 함께 호출해 한두 줄로 덧붙여"를 넣는다.
 
 ## 운영 메모
+
+- 이 서버를 다른 사람에게 열면(테스트 사용자 추가, Google 앱 게시) 운영자가 개인정보처리자가 된다. 처리방침 `/privacy`(버전 `POLICY_VERSION`)와 동의 기록이 있지만, 열기 전에 처리방침의 보호책임자 표기와 Google 브랜딩의 처리방침 URL을 확인한다.
+- D1 `saju-mcp`는 북미 동부(ENAM). Time Travel 보존은 무료 7일.
 
 - 키 교체: `PROFILE_ENC_KEY`를 바꾸면 기존 프로필은 읽을 수 없다. 교체 전 사용자에게 재저장 안내.
 - KV 무료 한도 쓰기 1,000건/일: 로그인·토큰 갱신이 쓰기를 쓴다. 사용자가 늘면 확인.

@@ -1,6 +1,7 @@
 import { generateKeyBase64 } from '../../src/worker/crypto.js';
 import { createUserTools, seoulToday } from '../../src/worker/user_tools.js';
 import { createTestD1 } from './d1-sqlite.js';
+import { hasConsent, recordConsent } from '../../src/worker/consent_store.js';
 
 const PROFILE = { birthDate: '1990-03-15', birthTime: '08:20', gender: 'female', birthCity: '서울' };
 
@@ -53,5 +54,12 @@ describe('사용자 도구 (#53)', () => {
   test('날짜 생략 시 서울 기준 오늘', () => {
     expect(seoulToday(new Date('2026-12-18T16:00:00Z'))).toBe('2026-12-19');
     expect(seoulToday(new Date('2026-12-18T14:59:00Z'))).toBe('2026-12-18');
+  });
+  test('delete_my_profile은 동의 기록도 지움 (#65)', async () => {
+    const t = tools('google-9');
+    await recordConsent(t.db, 'google-9', 'v1');
+    await t.call('save_my_profile', PROFILE);
+    await t.call('delete_my_profile');
+    expect(await hasConsent(t.db, 'google-9', 'v1')).toBe(false);
   });
 });
