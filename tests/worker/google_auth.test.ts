@@ -91,6 +91,20 @@ describe('Google 로그인 (#53)', () => {
     const res = await handleCallback(new Request('https://saju.example/callback?code=abc'), ENV, helpers, async () => new Response('x', { status: 400 }));
     expect(res.status).toBe(502);
   });
+
+  test('콜백: 토큰 교환 실패 시 Google 오류 코드만 기록', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { helpers } = fakeOAuth();
+    const body = JSON.stringify({ error: 'invalid_client', error_description: 'Unauthorized' });
+    const res = await handleCallback(new Request('https://saju.example/callback?code=secret-code'), ENV, helpers, async () => new Response(body, { status: 401 }));
+    expect(res.status).toBe(502);
+    const logged = errorSpy.mock.calls.map((c) => c.join(' ')).join('\n');
+    expect(logged).toContain('401');
+    expect(logged).toContain('invalid_client');
+    expect(logged).not.toContain('secret-code');
+    expect(logged).not.toContain(ENV.GOOGLE_CLIENT_SECRET);
+    errorSpy.mockRestore();
+  });
   test.each([
     ['GOOGLE_CLIENT_ID', { ...ENV, GOOGLE_CLIENT_ID: '' }],
     ['GOOGLE_CLIENT_SECRET', { ...ENV, GOOGLE_CLIENT_SECRET: ' ' }],

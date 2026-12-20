@@ -5,6 +5,17 @@
 
 
 
+## 2026-12-20 — Google 토큰 교환 실패 원인 기록 (#63)
+
+### 변경
+- `src/worker/google_auth.ts`: 토큰 교환 실패 시 HTTP 상태와 Google 응답의 `error`·`error_description`만 기록(코드·시크릿 제외).
+
+### 왜
+- 시크릿 재입력 뒤 실제 로그인이 Google까지 갔다가 "토큰 교환에 실패"(502). 원인(invalid_client, redirect_uri_mismatch 등)이 로그에 없었음.
+
+### 검증
+- 새 테스트 먼저 실패 확인 뒤 통과.
+
 ## 2026-12-20 — Google 클라이언트 설정이 비면 로그인 중단 (#61)
 
 ### 변경

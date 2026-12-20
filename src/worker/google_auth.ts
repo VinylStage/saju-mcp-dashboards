@@ -161,6 +161,13 @@ export async function handleCallback(
     }).toString(),
   });
   if (!tokenResponse.ok) {
+    const detail = (await tokenResponse.json().catch(() => ({}))) as { error?: unknown; error_description?: unknown };
+    console.error(
+      'google token exchange failed:',
+      tokenResponse.status,
+      String(detail.error ?? 'unknown'),
+      String(detail.error_description ?? '')
+    );
     return new Response('Google 토큰 교환에 실패했습니다. 다시 시도하세요.', { status: 502 });
   }
 
