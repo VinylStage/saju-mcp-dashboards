@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.0.0](https://github.com/VinylStage/saju-mcp-dashboards/compare/v1.2.0...v2.0.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **worker:** users must reconnect the connector and accept the new consent screen.
+* **worker:** existing connections get 403 until the user disconnects and reconnects the connector in Claude and accepts the consent screen.
+* **worker:** self-hosted servers must set the Worker vars PRIVACY_OPERATOR and PRIVACY_CONTACT and run `wrangler d1 migrations apply <db> --remote` (adds the consents table) before deploying, or sign-in stops with a configuration error.
+
+### Features
+
+* **worker:** require privacy-policy consent and document self-hosting ([#66](https://github.com/VinylStage/saju-mcp-dashboards/issues/66)) ([598dcec](https://github.com/VinylStage/saju-mcp-dashboards/commit/598dcec33d60d8793480e53c8d3211f857f0a587)), refs [#65](https://github.com/VinylStage/saju-mcp-dashboards/issues/65)
+
+
+### Bug Fixes
+
+* **worker:** block MCP tokens without consent to the current privacy policy ([#69](https://github.com/VinylStage/saju-mcp-dashboards/issues/69)) ([f711b7a](https://github.com/VinylStage/saju-mcp-dashboards/commit/f711b7adadeed96da7dae507efbefe64c9dd127e)), refs [#68](https://github.com/VinylStage/saju-mcp-dashboards/issues/68)
+* **worker:** separate overseas-transfer consent, allow deletion without consent, force https ([#71](https://github.com/VinylStage/saju-mcp-dashboards/issues/71)) ([f74ee55](https://github.com/VinylStage/saju-mcp-dashboards/commit/f74ee55b5103d52b84b20157ed07404601afa393)), refs [#70](https://github.com/VinylStage/saju-mcp-dashboards/issues/70)
+
 ## [1.2.0](https://github.com/VinylStage/saju-mcp-dashboards/compare/v1.1.2...v1.2.0) (2026-12-20)
 
 
