@@ -33,9 +33,15 @@ describe('개인정보 처리방침 동의 (#65)', () => {
     expect(html).toContain('다시 동의');
   });
 
+  test('처리방침: 운영자 이름을 보호책임자로 표기 (#73)', () => {
+    const html = renderPrivacyPolicy({ operator: '홍길동', contact: 'a@example.com' });
+    expect(html).toContain('개인정보 보호책임자: 홍길동');
+    expect(html).not.toContain('담당 부서');
+  });
+
   test('처리방침: 국외 이전 근거·목적·Google, 담당 부서, 쿠키 (#70)', () => {
     const html = renderPrivacyPolicy({ operator: 'op', contact: 'a@example.com' });
-    for (const word of ['제28조의8', '별도 동의', '이용 목적', 'Google LLC', '담당 부서', '쿠키']) {
+    for (const word of ['제28조의8', '별도 동의', '이용 목적', 'Google LLC', '쿠키']) {
       expect(html).toContain(word);
     }
   });

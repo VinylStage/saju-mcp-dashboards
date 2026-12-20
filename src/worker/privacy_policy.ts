@@ -1,9 +1,9 @@
 /**
  * 원격 사주 MCP 개인정보 처리방침 (#65)
- * 운영자 이름·연락처는 Worker 변수(PRIVACY_OPERATOR, PRIVACY_CONTACT)로 받는다. 내용을 바꾸면 POLICY_VERSION을 올린다.
+ * 운영자 이름(개인이면 성명, 보호책임자로도 표기)·연락처는 Worker 변수(PRIVACY_OPERATOR, PRIVACY_CONTACT)로 받는다. 내용을 바꾸면 POLICY_VERSION을 올린다.
  */
 
-export const POLICY_VERSION = '2026-12-21b';
+export const POLICY_VERSION = '2026-12-21c';
 
 export interface PolicyOperator {
   operator: string;
@@ -58,7 +58,7 @@ export function renderPrivacyPolicy({ operator, contact }: PolicyOperator): stri
 <p>출생 정보는 이용자별로 AES-256-GCM으로 암호화해 저장하고, 암호화 키는 서버 비밀값으로만 보관합니다. 통신은 HTTPS로만 받고(http 접속은 https로 넘김), 데이터베이스와 키에는 운영자 계정만 접근할 수 있습니다.</p>
 
 <h2>8. 개인정보 보호책임자와 문의</h2>
-<p>개인정보 보호책임자(담당 부서): ${op} 개인정보 보호 담당 · <a href="mailto:${mail}">${mail}</a></p>
+<p>개인정보 보호책임자: ${op} · <a href="mailto:${mail}">${mail}</a></p>
 <p>개인정보 침해 신고·상담: 개인정보침해신고센터(국번 없이 118), 개인정보분쟁조정위원회(1833-6972).</p>
 
 <h2>9. 변경</h2>
