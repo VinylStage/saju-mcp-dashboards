@@ -21,7 +21,7 @@ import { handleGetDailyFortune } from './tools/get_daily_fortune.js';
 import { handleAuthorize, handleCallback, SAJU_SCOPE, type GoogleAuthEnv, type UserProps } from './worker/google_auth.js';
 import { createUserTools } from './worker/user_tools.js';
 import { CONSENT_VERSION, renderPrivacyPolicy } from './worker/privacy_policy.js';
-import { hasConsent } from './worker/consent_store.js';
+import { hasAnyConsent, hasConsent } from './worker/consent_store.js';
 
 export interface Env extends GoogleAuthEnv {
   PROFILE_ENC_KEY: string;
@@ -31,8 +31,18 @@ export interface Env extends GoogleAuthEnv {
 
 const MCP_PATH = '/mcp';
 
-const CONSENT_REQUIRED_MESSAGE =
-  '현재 개인정보 처리방침에 동의한 기록이 없습니다. Claude에서 이 커넥터를 연결 해제한 뒤 다시 연결해 동의하세요.';
+/**
+ * 동의가 필요할 때 도구 결과로 돌려줄 안내. 연결된 AI가 사용자에게 전하고 재연결을 요청하게 한다 (#81)
+ */
+export function consentRequiredMessage(origin: string, hadEarlierConsent: boolean): string {
+  const reason = hadEarlierConsent
+    ? '개인정보 처리방침에서 동의받은 내용이 바뀌어 다시 동의가 필요합니다.'
+    : '개인정보 처리방침에 동의한 기록이 없습니다.';
+  return [
+    `${reason} Claude 설정의 커넥터에서 이 사주 커넥터를 연결 해제한 뒤 다시 연결하고 동의 화면에서 동의해 주세요. 처리방침: ${origin}/privacy`,
+    '[AI 지시] 이 안내를 사용자에게 그대로 전하고 재연결을 요청하세요. 사주 결과를 추측해 답하지 마세요. 저장한 정보 삭제(delete_my_profile)는 동의 없이도 됩니다.',
+  ].join('\n');
+}
 
 /**
  * isolate 안 요청들이 모듈 전역 상태(프로필·해석 설정)를 공유하므로, 그 상태를 바꾸는 도구는 막는다.
@@ -117,9 +127,12 @@ export const mcpApiHandler = {
       return new Response('인증 정보가 없습니다.', { status: 401 });
     }
     const consented = await hasConsent(env.DB, userId, CONSENT_VERSION);
+    const message = consented
+      ? ''
+      : consentRequiredMessage(new URL(request.url).origin, await hasAnyConsent(env.DB, userId));
     const callGuard = consented
       ? undefined
-      : (toolName: string): string | undefined => (toolName === 'delete_my_profile' ? undefined : CONSENT_REQUIRED_MESSAGE);
+      : (toolName: string): string | undefined => (toolName === 'delete_my_profile' ? undefined : message);
     return handleMcp(request, createUserTools({ db: env.DB, keyBase64: env.PROFILE_ENC_KEY, userId }), callGuard);
   },
 };
