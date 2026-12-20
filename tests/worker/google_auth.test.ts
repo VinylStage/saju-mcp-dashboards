@@ -91,4 +91,38 @@ describe('Google 로그인 (#53)', () => {
     const res = await handleCallback(new Request('https://saju.example/callback?code=abc'), ENV, helpers, async () => new Response('x', { status: 400 }));
     expect(res.status).toBe(502);
   });
+  describe('잘못되었거나 만료된 로그인 요청 (#57)', () => {
+    const reject = () => () => Promise.reject(new Error('Missing state parameter'));
+    let errorSpy: jest.SpyInstance;
+    beforeEach(() => {
+      errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+    afterEach(() => errorSpy.mockRestore());
+
+    test('GET /authorize: 요청 해석 실패는 400과 한국어 안내', async () => {
+      const { helpers } = fakeOAuth({ parseAuthRequest: reject() });
+      const res = await handleAuthorize(new Request('https://saju.example/authorize'), ENV, helpers);
+      expect(res.status).toBe(400);
+      expect(await res.text()).toContain('다시 연결');
+      expect(errorSpy).toHaveBeenCalled();
+    });
+
+    test('POST /authorize: 동의 확인 실패는 400', async () => {
+      const { helpers } = fakeOAuth({ approveConsent: reject() });
+      const res = await handleAuthorize(form({ handle: 'bad', action: 'approve' }), ENV, helpers);
+      expect(res.status).toBe(400);
+    });
+
+    test('콜백: state 없음·만료는 400, 토큰 교환 안 함', async () => {
+      const { helpers } = fakeOAuth({ finishUpstream: reject() });
+      let fetched = false;
+      const res = await handleCallback(new Request('https://saju.example/callback'), ENV, helpers, async () => {
+        fetched = true;
+        return new Response('{}');
+      });
+      expect(res.status).toBe(400);
+      expect(await res.text()).toContain('다시 연결');
+      expect(fetched).toBe(false);
+    });
+  });
 });

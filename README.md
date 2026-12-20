@@ -68,6 +68,14 @@ sh scripts/install.sh
 - 옵션: `--config <경로>`, `--name <서버 이름>`(기본 saju), `--node <명령>`, `--dry-run`.
 - **완료 후 Claude Desktop을 완전히 종료했다가 다시 실행해야 적용됩니다.** 코드를 다시 빌드한 뒤에도 마찬가지입니다.
 
+### 원격 MCP(Cloudflare Workers)로 쓰기
+
+설치 없이 Claude 커스텀 커넥터로 연결하는 원격 버전도 있습니다. Google 로그인 뒤 내 출생 정보를 암호화해 저장하고, 아침 브리핑용 `get_morning_brief`를 씁니다.
+
+- 설정·배포·연결 절차: [docs/references/remote-connector.md](docs/references/remote-connector.md)
+- 직접 배포하려면 `wrangler.json`의 도메인(`routes`, `MCP_RESOURCE_URL`)과 KV·D1 ID를 내 Cloudflare 계정 것으로 바꾸고, 시크릿 3개(`PROFILE_ENC_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`)를 `wrangler secret put`으로 넣습니다. 로컬 실행용 시크릿은 `.dev.vars`에 두며 커밋하지 않습니다.
+- 다른 사람의 출생 정보를 받는 서버를 공개 운영하려면 개인정보처리방침과 Google 앱 검수가 먼저 필요합니다.
+
 ---
 
 ## 🏗️ 아키텍처

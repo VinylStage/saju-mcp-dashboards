@@ -18,6 +18,8 @@ build/
 
 # 환경 변수 (Environment)
 .env
+.dev.vars
+.dev.vars.*
 .env.local
 .env.*.local
 

@@ -60,6 +60,22 @@ function consentPage(clientName: string, redirectHost: string, handle: string): 
 </body></html>`;
 }
 
+const INVALID_REQUEST_MESSAGE =
+  '로그인 요청이 올바르지 않거나 만료되었습니다. Claude에서 커넥터를 다시 연결해 처음부터 시도하세요.';
+
+/** OAuth 라이브러리가 요청을 거부하면(파라미터 없음·만료) 500 대신 400 안내 (#57) */
+async function readOAuthRequest<T>(step: () => Promise<T>): Promise<T | Response> {
+  try {
+    return await step();
+  } catch (error) {
+    console.error('oauth request rejected:', error instanceof Error ? error.message : error);
+    return new Response(INVALID_REQUEST_MESSAGE, {
+      status: 400,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    });
+  }
+}
+
 function withHeaders(response: Response, headers: Headers): Response {
   headers.forEach((value, key) => response.headers.append(key, value));
   return response;
@@ -67,9 +83,13 @@ function withHeaders(response: Response, headers: Headers): Response {
 
 export async function handleAuthorize(request: Request, env: GoogleAuthEnv, oauth: OAuthHelpers): Promise<Response> {
   if (request.method === 'GET') {
-    const authRequest = await oauth.parseAuthRequest(request);
-    const consent = await oauth.describeConsent(authRequest);
-    const { handle, headers } = await oauth.beginConsent(authRequest);
+    const read = await readOAuthRequest(async () => {
+      const authRequest = await oauth.parseAuthRequest(request);
+      const consent = await oauth.describeConsent(authRequest);
+      return { consent, ...(await oauth.beginConsent(authRequest)) };
+    });
+    if (read instanceof Response) return read;
+    const { consent, handle, headers } = read;
     return withHeaders(
       new Response(consentPage(consent.clientName, consent.redirectHost, handle), {
         headers: { 'content-type': 'text/html; charset=utf-8' },
@@ -81,13 +101,17 @@ export async function handleAuthorize(request: Request, env: GoogleAuthEnv, oaut
   const form = await request.formData();
   const handle = String(form.get('handle') ?? '');
   if (form.get('action') !== 'approve') {
-    const denied = await oauth.denyConsent(request, handle);
+    const denied = await readOAuthRequest(() => oauth.denyConsent(request, handle));
+    if (denied instanceof Response) return denied;
     return withHeaders(new Response(null, { status: 302 }), denied.headers);
   }
 
-  const approved = await oauth.approveConsent(request, handle, { scope: [SAJU_SCOPE] });
   const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
-  const upstream = await oauth.beginUpstream(approved.request, { data: { verifier }, headers: approved.headers });
+  const upstream = await readOAuthRequest(async () => {
+    const approved = await oauth.approveConsent(request, handle, { scope: [SAJU_SCOPE] });
+    return oauth.beginUpstream(approved.request, { data: { verifier }, headers: approved.headers });
+  });
+  if (upstream instanceof Response) return upstream;
 
   const google = new URL(GOOGLE_AUTHORIZE_URL);
   google.searchParams.set('client_id', env.GOOGLE_CLIENT_ID);
@@ -110,7 +134,8 @@ export async function handleCallback(
   fetchImpl: FetchLike = fetch
 ): Promise<Response> {
   const code = new URL(request.url).searchParams.get('code');
-  const resumed = await oauth.finishUpstream<{ verifier: string }>(request);
+  const resumed = await readOAuthRequest(() => oauth.finishUpstream<{ verifier: string }>(request));
+  if (resumed instanceof Response) return resumed;
   if (!code) {
     return new Response('Google 로그인이 취소되었거나 실패했습니다.', { status: 400 });
   }
