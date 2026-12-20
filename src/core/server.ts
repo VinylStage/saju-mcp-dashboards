@@ -53,7 +53,7 @@ export function createMCPServer(options: ServerOptions = {}): Server {
   const server = new Server(
     {
       name: 'saju-mcp',
-      version: '1.1.2', // x-release-please-version
+      version: '1.2.0', // x-release-please-version
     },
     {
       capabilities: {
